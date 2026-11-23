@@ -130,7 +130,9 @@ class RgthreePowerLoraLoader extends RgthreeBaseServerNode {
     this.widgetButtonSpacer = null;
     // Since we may be calling into configure manually for just widgets_values setting (like, from
     // API JSON) we want to only call the parent class's configure with a real ISerialisedNode data.
-    if ((info as ISerialisedNode).id != null) {
+    // Check `type` and not `id`, since some ComfyUI frontends clear the id when cloning (as when
+    // copying nodes) and we still need the pos, title, color, properties, etc.
+    if ((info as ISerialisedNode).type != null) {
       super.configure(info as ISerialisedNode);
     }
 
