@@ -7,7 +7,7 @@ import {pasteImageToLoadImageNode, PNG_1x1, PNG_1x2, PNG_2x1} from "../testing/u
 
 const env = new ComfyUITestEnvironment();
 
-function setPowerPuterValue(node: LGraphNode, outputType: string, value: string) {
+export function setPowerPuterValue(node: LGraphNode, outputType: string, value: string) {
   // Strip as much whitespace on first non-empty line from all lines.
   if (value.includes("\n")) {
     value = value.replace(/^\n/gm, "");

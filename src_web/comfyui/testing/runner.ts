@@ -26,6 +26,7 @@ export type TestMatcher = {
 type TestContext = {
   label?: string;
   beforeEach?: Function[];
+  afterEach?: Function[];
 };
 
 let contexts: TestContext[] = [];
@@ -70,6 +71,11 @@ export async function should(declaration: string, fn: Function) {
       }
     }
     await fn();
+    for (const context of contexts) {
+      for (const afterEachFn of context?.afterEach || []) {
+        await afterEachFn();
+      }
+    }
   } catch (e: any) {
     fail(e);
   }
@@ -85,6 +91,15 @@ export async function beforeEach(fn: Function) {
   last.beforeEach.push(fn);
 }
 
+export async function afterEach(fn: Function) {
+  if (!contexts[contexts.length - 1]) {
+    throw Error("Called afterEach outside of a describe.");
+  }
+  const last = contexts[contexts.length - 1]!;
+  last.afterEach = last?.afterEach || [];
+  last.afterEach.push(fn);
+}
+
 export function fail(e: Error) {
   log(`X Failure: ${e}`, "color:#600; background:#fdd; padding: 2px 6px;");
 }
@@ -98,7 +113,7 @@ function log(msg: string, styles: string) {
 }
 
 class Expectation {
-  private propertyLabel: string | null = "";
+  propertyLabel: string | null = "";
   private expectedLabel: string | null = "";
   private verbLabel: string | null = "be";
   private expectedFn!: (v: any) => boolean;
@@ -110,45 +125,68 @@ class Expectation {
 
   toBe(labelOrExpected: any, maybeExpected?: any) {
     const expected = maybeExpected !== undefined ? maybeExpected : labelOrExpected;
-    this.propertyLabel = maybeExpected !== undefined ? labelOrExpected : null;
+    this.propertyLabel = maybeExpected !== undefined ? labelOrExpected : this.propertyLabel;
     this.expectedLabel = JSON.stringify(expected);
     this.expectedFn = (v) => v == expected;
     return this.toBeEval();
   }
+  toBeOneOf(labelOrExpected: any, maybeExpected?: any) {
+    const expected = maybeExpected !== undefined ? maybeExpected : labelOrExpected;
+    this.propertyLabel = maybeExpected !== undefined ? labelOrExpected : this.propertyLabel;
+    this.expectedLabel = "one of " + JSON.stringify(expected);
+    this.expectedFn = (v) => expected.includes(v);
+    return this.toBeEval();
+  }
+  toPass(labelOrCheckFn: (v: any) => boolean): Promise<boolean | null>;
+  toPass(labelOrCheckFn: string, maybeCheckFn: (v: any) => boolean): Promise<boolean | null>;
+  toPass(labelOrCheckFn: ((v: any) => boolean) | string, maybeCheckFn?: (v: any) => boolean) {
+    let expectedFn: (v: any) => boolean;
+    if (maybeCheckFn !== undefined && typeof labelOrCheckFn === "string") {
+      expectedFn = maybeCheckFn;
+      this.propertyLabel = labelOrCheckFn;
+    } else if (typeof labelOrCheckFn != "string") {
+      expectedFn = labelOrCheckFn;
+    } else {
+      throw new Error();
+    }
+    this.expectedLabel = "pass manual check";
+    this.expectedFn = (v) => expectedFn(v);
+    return this.toBeEval();
+  }
   toMatchJson(labelOrExpected: any, maybeExpected?: any) {
     const expected = maybeExpected !== undefined ? maybeExpected : labelOrExpected;
-    this.propertyLabel = maybeExpected !== undefined ? labelOrExpected : null;
+    this.propertyLabel = maybeExpected !== undefined ? labelOrExpected : this.propertyLabel;
     this.expectedLabel = JSON.stringify(expected);
     this.expectedFn = (v) => JSON.stringify(JSON.parse(v)) == JSON.stringify(JSON.parse(expected));
     return this.toBeEval();
   }
   toBeUndefined(propertyLabel: string) {
     this.expectedFn = (v) => v === undefined;
-    this.propertyLabel = propertyLabel || "";
+    this.propertyLabel = propertyLabel || this.propertyLabel || "";
     this.expectedLabel = "undefined";
     return this.toBeEval(true);
   }
   toBeNullOrUndefined(propertyLabel: string) {
     this.expectedFn = (v) => v == null;
-    this.propertyLabel = propertyLabel || "";
+    this.propertyLabel = propertyLabel || this.propertyLabel || "";
     this.expectedLabel = "null or undefined";
     return this.toBeEval(true);
   }
   toBeTruthy(propertyLabel: string) {
     this.expectedFn = (v) => !v;
-    this.propertyLabel = propertyLabel || "";
+    this.propertyLabel = propertyLabel || this.propertyLabel || "";
     this.expectedLabel = "truthy";
     return this.toBeEval(false);
   }
   toBeANumber(propertyLabel: string) {
     this.expectedFn = (v) => typeof v === "number";
-    this.propertyLabel = propertyLabel || "";
+    this.propertyLabel = propertyLabel || this.propertyLabel || "";
     this.expectedLabel = "a number";
     return this.toBeEval();
   }
   toContain(labelOrExpected: any, maybeExpected?: any) {
     const expected = maybeExpected !== undefined ? maybeExpected : labelOrExpected;
-    this.propertyLabel = maybeExpected !== undefined ? labelOrExpected : null;
+    this.propertyLabel = maybeExpected !== undefined ? labelOrExpected : this.propertyLabel;
     this.verbLabel = "contain";
     this.expectedLabel = JSON.stringify(expected);
     this.expectedFn = (v) => v.includes(expected);
@@ -161,7 +199,6 @@ class Expectation {
       this.propertyLabel = labelOrExpected as string;
     } else if (labelOrExpected instanceof RegExp) {
       expected = labelOrExpected;
-      this.propertyLabel = null;
     }
     if (!expected) throw new Error("No RegExp passed to toMatch");
     this.verbLabel = "match";
@@ -169,7 +206,7 @@ class Expectation {
     this.expectedFn = (v) => !!v.match(expected);
     return this.toBeEval();
   }
-  toBeEval(strict = false) {
+  async toBeEval(strict = false) {
     if (
       (globalMatcher.expectedProperty !== undefined &&
         this.propertyLabel?.includes(globalMatcher.expectedProperty) &&
@@ -181,11 +218,15 @@ class Expectation {
     ) {
       return null;
     }
-    let evaluation = this.expectedFn(this.value);
+    let value = this.value;
+    if (this.value instanceof Promise) {
+      value = await value;
+    }
+    let evaluation = this.expectedFn(value);
     let msg = `Expected ${this.propertyLabel ? this.propertyLabel + ` to ${this.verbLabel} ` : ""}${
       this.expectedLabel
     }`;
-    msg += evaluation ? "." : `, but was ${JSON.stringify(this.value)}`;
+    msg += evaluation ? "." : `, but was ${JSON.stringify(value)}`;
     this.log(evaluation, msg);
     return evaluation;
   }
@@ -199,10 +240,10 @@ class Expectation {
   }
 }
 
-export function expect(value: any, msg?: string) {
+export function expect(value: any, propertyLabel?: string) {
   const expectation = new Expectation(value);
-  if (msg) {
-    expectation.log(value, msg);
+  if (propertyLabel) {
+    expectation.propertyLabel = propertyLabel;
   }
   return expectation;
 }

@@ -193,21 +193,28 @@ class RgthreePowerLoraLoader extends RgthreeBaseServerNode {
         "➕ Add Lora",
         (event: CanvasMouseEvent, pos: Point, node: TLGraphNode) => {
           this.showLoraChooser(event, (value: string) => {
-            if (value.includes("Power Lora Chooser")) {
-              // new RgthreePowerLoraChooserDialog().show();
-            } else if (value !== "NONE") {
-              this.addNewLoraWidget(value);
-              const computed = this.computeSize();
-              const tempHeight = (this as any)._tempHeight ?? 15;
-              this.size[1] = Math.max(tempHeight, computed[1]);
-              this.setDirtyCanvas(true, true);
-            }
-            // }, null, ["⚡️ Power Lora Chooser", ...loras]);
+            this.addLoraByName(value);
           });
           return true;
         },
       ),
     );
+  }
+
+  /**
+   * Adds a Lora by name. Exposed for testing.
+   */
+  addLoraByName(name: string) {
+    if (name.includes("Power Lora Chooser")) {
+      // new RgthreePowerLoraChooserDialog().show();
+    } else if (name !== "NONE") {
+      this.addNewLoraWidget(name);
+      const computed = this.computeSize();
+      const tempHeight = (this as any)._tempHeight ?? 15;
+      this.size[1] = Math.max(tempHeight, computed[1]);
+      this.setDirtyCanvas(true, true);
+    }
+    // }, null, ["⚡️ Power Lora Chooser", ...loras]);
   }
 
   async showLoraChooser(event: CanvasMouseEvent, onChoose: (value: string) => void) {

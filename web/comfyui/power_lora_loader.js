@@ -98,19 +98,22 @@ class RgthreePowerLoraLoader extends RgthreeBaseServerNode {
         this.widgetButtonSpacer = this.addCustomWidget(new RgthreeDividerWidget({ marginTop: 4, marginBottom: 0, thickness: 0 }));
         this.addCustomWidget(new RgthreeBetterButtonWidget("➕ Add Lora", (event, pos, node) => {
             this.showLoraChooser(event, (value) => {
-                var _c;
-                if (value.includes("Power Lora Chooser")) {
-                }
-                else if (value !== "NONE") {
-                    this.addNewLoraWidget(value);
-                    const computed = this.computeSize();
-                    const tempHeight = (_c = this._tempHeight) !== null && _c !== void 0 ? _c : 15;
-                    this.size[1] = Math.max(tempHeight, computed[1]);
-                    this.setDirtyCanvas(true, true);
-                }
+                this.addLoraByName(value);
             });
             return true;
         }));
+    }
+    addLoraByName(name) {
+        var _c;
+        if (name.includes("Power Lora Chooser")) {
+        }
+        else if (name !== "NONE") {
+            this.addNewLoraWidget(name);
+            const computed = this.computeSize();
+            const tempHeight = (_c = this._tempHeight) !== null && _c !== void 0 ? _c : 15;
+            this.size[1] = Math.max(tempHeight, computed[1]);
+            this.setDirtyCanvas(true, true);
+        }
     }
     async showLoraChooser(event, onChoose) {
         const lorasDetails = await rgthreeApi.getLoras();
