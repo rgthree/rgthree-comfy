@@ -24,6 +24,7 @@ from types import MappingProxyType
 from .constants import get_category, get_name
 from .utils import ByPassTypeTuple, FlexibleOptionalInputType, any_type, get_dict_value
 from .log import log_node_error, log_node_warn, log_node_info
+from .power_puter_builtins import PowerPuterBuiltins
 
 from .power_lora_loader import RgthreePowerLoraLoader
 
@@ -46,133 +47,7 @@ class LoopContinue(Exception):
   def __init__(self):
     super().__init__('Cannot use "continue" outside of a loop.')
 
-
-@dataclasses.dataclass(frozen=True)  # Note, kw_only=True is only python 3.10+
-class Function():
-  """Function data.
-
-  Attributes:
-    name: The name of the function as called from the node.
-    call: The callable (reference, lambda, etc), or a string if on _Puter instance.
-    args: A tuple that represents the minimum and maximum number of args (or arg for no limit).
-  """
-
-  name: str
-  call: Union[Callable, str]
-  args: tuple[int, Optional[int]]
-
-
-def purge_vram(purge_models=True):
-  """Purges vram and, optionally, unloads models."""
-  import gc
-  import torch
-  gc.collect()
-  if torch.cuda.is_available():
-    torch.cuda.empty_cache()
-    torch.cuda.ipc_collect()
-  if purge_models:
-    import comfy
-    comfy.model_management.unload_all_models()
-    comfy.model_management.soft_empty_cache()
-
-
-def batch(*args):
-  """Batches multiple image or latents together."""
-
-  def check_is_latent(item) -> bool:
-    return isinstance(item, dict) and 'samples' in item
-
-  args = list(args)
-  result = args.pop(0)
-  is_latent = check_is_latent(result)
-  node = LatentBatch() if is_latent else ImageBatch()
-
-  for arg in args:
-    if is_latent != check_is_latent(arg):
-      raise ValueError(
-        f'batch() error: Expecting "{"LATENT" if is_latent else "IMAGE"}"'
-        f' but got "{"IMAGE" if is_latent else "LATENT"}".'
-      )
-    result = node.batch(result, arg)[0]
-  return result
-
-
-_BUILTIN_FN_PREFIX = '__rgthreefn.'
-
-
-def _get_built_in_fn_key(fn: Function) -> str:
-  """Returns a key for a built-in function."""
-  return f'{_BUILTIN_FN_PREFIX}{hash(fn.name)}'
-
-
-def _get_built_in_fn_by_key(fn_key: str):
-  """Returns the `Function` for the provided key (purposefully, not name)."""
-  if not fn_key.startswith(_BUILTIN_FN_PREFIX) or fn_key not in _BUILT_INS_BY_NAME_AND_KEY:
-    raise ValueError('No built in function found.')
-  return _BUILT_INS_BY_NAME_AND_KEY[fn_key]
-
-
-def sha264(message: str):
-  if isinstance(message, str):
-    return hashlib.sha256(message.encode()).hexdigest()
-  return None
-
-
-_BUILT_IN_FNS_LIST = [
-  Function(name="round", call=round, args=(1, 2)),
-  Function(name="ceil", call=math.ceil, args=(1, 1)),
-  Function(name="floor", call=math.floor, args=(1, 1)),
-  Function(name="sqrt", call=math.sqrt, args=(1, 1)),
-  Function(name="min", call=min, args=(2, None)),
-  Function(name="max", call=max, args=(2, None)),
-  Function(name=".random_int", call=random.randint, args=(2, 2)),
-  Function(name=".random_choice", call=random.choice, args=(1, 1)),
-  Function(name=".random_seed", call=random.seed, args=(1, 1)),
-  Function(name="re", call=re.compile, args=(1, 1)),
-  Function(name="len", call=len, args=(1, 1)),
-  Function(name="enumerate", call=enumerate, args=(1, 1)),
-  Function(name="range", call=range, args=(1, 3)),
-  # Dates / Time
-  Function(name="now", call=datetime.datetime.now, args=(0, 1)),
-  Function(name="strftime", call=lambda f: datetime.datetime.now().strftime(f), args=(0, 1)),
-  # Casts
-  Function(name="int", call=int, args=(1, 1)),
-  Function(name="float", call=float, args=(1, 1)),
-  Function(name="str", call=str, args=(1, 1)),
-  Function(name="bool", call=bool, args=(1, 1)),
-  Function(name="list", call=list, args=(1, 1)),
-  Function(name="tuple", call=tuple, args=(1, 1)),
-  # Special
-  Function(name="dir", call=dir, args=(1, 1)),
-  Function(name="type", call=type, args=(1, 1)),
-  Function(name="print", call=print, args=(0, None)),
-  Function(name="sha264", call=sha264, args=(1, 1)),
-  # Comfy Specials
-  Function(name="node", call='_get_node', args=(0, 1)),
-  Function(name="nodes", call='_get_nodes', args=(0, 1)),
-  Function(name="input_node", call='_get_input_node', args=(0, 1)),
-  Function(name="purge_vram", call=purge_vram, args=(0, 1)),
-  Function(name="batch", call=batch, args=(2, None)),
-]
-
-_BUILT_INS_BY_NAME_AND_KEY = {
-  fn.name: fn for fn in _BUILT_IN_FNS_LIST
-} | {
-  key: fn for fn in _BUILT_IN_FNS_LIST if (key := _get_built_in_fn_key(fn))
-}
-
-_BUILT_INS = MappingProxyType(
-  {fn.name: key for fn in _BUILT_IN_FNS_LIST if (key := _get_built_in_fn_key(fn))} | {
-    'random':
-      MappingProxyType({
-        'int': _get_built_in_fn_key(_BUILT_INS_BY_NAME_AND_KEY['.random_int']),
-        'choice': _get_built_in_fn_key(_BUILT_INS_BY_NAME_AND_KEY['.random_choice']),
-        'seed': _get_built_in_fn_key(_BUILT_INS_BY_NAME_AND_KEY['.random_seed']),
-      }),
-    # Access all of datetime import.
-    'datetime': datetime,
-  }
-)
+_BUILTINS = PowerPuterBuiltins()
 
 # A dict of types to blocked attributes/methods. Used to disallow file system access or other
 # invocations we may want to block. Necessary for any instance type that is possible to create from
@@ -578,22 +453,23 @@ class _Puter:
         try:
           val = getattr(item, attr)
         except AttributeError:
-          # If we're a dict, then just return None instead of error; saves time.
+          # Don't throw on trying to access a key on a dict, just return None.
           if isinstance(item, dict):
-            # Any special cases in the _SPECIAL_FUNCTIONS
+            val = None
+            # Check that this dict in particular is data returned by a `node()` builtin by looking
+            # for the class_type and matching that against any functions for the node class_type in
+            # the power_puter_builtins.
             class_type = get_dict_value(item, "class_type")
-            if class_type in _SPECIAL_FUNCTIONS and attr in _SPECIAL_FUNCTIONS[class_type]:
-              val = _SPECIAL_FUNCTIONS[class_type][attr]
-              # If our previous statment was a Call, then send back a tuple of the callable and
-              # the evaluated item, and it will make the call; perhaps also adding other arguments
-              # only it knows about.
-              if isinstance(prev_stmt, ast.Call):
-                return (val, item)
-              val = val(item)
-            else:
-              val = None
+            if class_type is not None:
+              class_wrapper = getattr(_BUILTINS, class_type, None)
+              if class_wrapper is not None:
+                val = getattr(class_wrapper, attr, None)
           else:
             raise
+      # If our previous statement was a call, return the reference and instance back to the astCall
+      # handler.
+      if isinstance(prev_stmt, ast.Call) and val is not None:
+        return (val, item)
       return val
 
     if isinstance(stmt, (ast.List, ast.Tuple)):
@@ -635,8 +511,8 @@ class _Puter:
       if stmt.id in ctx:
         val = ctx[stmt.id]
         return val
-      if stmt.id in _BUILT_INS:
-        val = _BUILT_INS[stmt.id]
+      val = getattr(_BUILTINS, stmt.id, None)
+      if val is not None:
         return val
       raise NameError(f"Name not found: {stmt.id}")
 
@@ -741,7 +617,8 @@ class _Puter:
       if isinstance(stmt.func, ast.Attribute):
         call = self._eval_statement(stmt.func, prev_stmt=stmt, ctx=ctx)
         if isinstance(call, tuple):
-          args.append(call[1])
+          if getattr(call[0], "_power_puter_provide_attribute_instance", False):
+            args.append(call[1])
           call = call[0]
         if not call:
           raise ValueError(f'No call for ast.Call {stmt.func}')
@@ -749,18 +626,18 @@ class _Puter:
       name = ''
       if isinstance(stmt.func, ast.Name):
         name = stmt.func.id
-        if name in _BUILT_INS:
-          call = _BUILT_INS[name]
+        builtin = getattr(_BUILTINS, name, None)
+        if builtin is not None:
+          call = builtin
 
-      if isinstance(call, str) and call.startswith(_BUILTIN_FN_PREFIX):
-        fn = _get_built_in_fn_by_key(call)
-        call = fn.call
-        if isinstance(call, str):
-          call = getattr(self, call)
-        num_args = len(stmt.args)
-        if num_args < fn.args[0] or (fn.args[1] is not None and num_args > fn.args[1]):
-          toErr = " or more" if fn.args[1] is None else f" to {fn.args[1]}"
-          raise SyntaxError(f"Invalid function call: {fn.name} requires {fn.args[0]}{toErr} args")
+      # Handle special power_puter (self) calls.
+      if isinstance(call, str) and call.startswith('power_puter.'):
+        if call == 'power_puter._get_node':
+          call = self._get_node
+        elif call == 'power_puter._get_nodes':
+          call = self._get_nodes
+        elif call == 'power_puter._get_input_node':
+          call = self._get_input_node
 
       if not call:
         raise ValueError(f'No call for ast.Call {name}')
