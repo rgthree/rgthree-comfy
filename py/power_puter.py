@@ -6,19 +6,17 @@ Originally based off https://github.com/pythongosssss/ComfyUI-Custom-Scripts/blo
 under an MIT License https://github.com/pythongosssss/ComfyUI-Custom-Scripts/blob/aac13aa7ce35b07d43633c3bbe654a38c00d74f5/LICENSE
 """
 
-import math
 import ast
 import json
 import random
-import dataclasses
 import re
 import time
 import operator as op
 import datetime
+import torch
 import numpy as np
-import hashlib
 
-from typing import Any, Callable, Iterable, Optional, Union
+from typing import Any, Iterable, Optional, Union
 from types import MappingProxyType
 
 from .constants import get_category, get_name
@@ -27,9 +25,6 @@ from .log import log_node_error, log_node_warn, log_node_info
 from .power_puter_builtins import PowerPuterBuiltins
 
 from .power_lora_loader import RgthreePowerLoraLoader
-
-from nodes import ImageBatch
-from comfy_extras.nodes_latent import LatentBatch
 
 AstNumConstantClasses = (ast.Num, ast.Constant) if hasattr(ast, "Num") else (ast.Constant)
 
@@ -47,6 +42,7 @@ class LoopContinue(Exception):
   def __init__(self):
     super().__init__('Cannot use "continue" outside of a loop.')
 
+
 _BUILTINS = PowerPuterBuiltins()
 
 # A dict of types to blocked attributes/methods. Used to disallow file system access or other
@@ -57,18 +53,11 @@ _BLOCKED_METHODS_OR_ATTRS = MappingProxyType({
   # However, a user can access a numpy.ndarray instance from a tensor and, from there, an attempt to
   # call `tofile` or `dump` etc. would need to be blocked.
   np.ndarray: ['tofile', 'dump'],
+  torch.UntypedStorage: ['from_file'],
   # Disallow access for anything to prefixed with an underscore for all objects.
   object: [re.compile(r'^_')],
 })
 
-# Special functions by class type (called from the Attrs.)
-_SPECIAL_FUNCTIONS = {
-  RgthreePowerLoraLoader.NAME: {
-    # Get a list of the enabled loras from a power lora loader.
-    "loras": RgthreePowerLoraLoader.get_enabled_loras_from_prompt_node,
-    "triggers": RgthreePowerLoraLoader.get_enabled_triggers_from_prompt_node,
-  }
-}
 
 # Series of regex checks for usage of a non-deterministic function. Using these is fine, but means
 # the output can't be cached because it's either random, or is associated with another node that is
@@ -441,10 +430,10 @@ class _Puter:
       # Check if we're blocking access to this attribute/method on this item type.
       for typ, names in _BLOCKED_METHODS_OR_ATTRS.items():
         if isinstance(item, typ):
-          found = next((
-            n for n in names
-            if isinstance(n, re.Pattern) and n.search(str(attr)) or attr == n
-          ), None)
+          found = next(
+            (n for n in names if isinstance(n, re.Pattern) and n.search(str(attr)) or attr == n),
+            None
+          )
           if found:
             raise ValueError(f'Disallowed access to "{attr}" for type {typ}.')
       try:
