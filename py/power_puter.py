@@ -24,8 +24,6 @@ from .utils import ByPassTypeTuple, FlexibleOptionalInputType, any_type, get_dic
 from .log import log_node_error, log_node_warn, log_node_info
 from .power_puter_builtins import PowerPuterBuiltins
 
-from .power_lora_loader import RgthreePowerLoraLoader
-
 AstNumConstantClasses = (ast.Num, ast.Constant) if hasattr(ast, "Num") else (ast.Constant)
 
 
