@@ -10,17 +10,9 @@ import { NodeTypesString, addRgthree, getNodeTypeStrings } from "./constants.js"
 import { rgthreeApi } from "../../rgthree/common/rgthree_api.js";
 import { RgthreeProgressBar } from "../../rgthree/common/progress_bar.js";
 import { RgthreeConfigDialog } from "./config.js";
+import { LOGGER, LogLevel } from "./services/logger_service.js";
 import { iconGear, iconNode, iconReplace, iconStarFilled, logoRgthree, } from "../../rgthree/common/media/svgs.js";
 import { createElement, queryAll, query } from "../../rgthree/common/utils_dom.js";
-export var LogLevel;
-(function (LogLevel) {
-    LogLevel[LogLevel["IMPORTANT"] = 1] = "IMPORTANT";
-    LogLevel[LogLevel["ERROR"] = 2] = "ERROR";
-    LogLevel[LogLevel["WARN"] = 3] = "WARN";
-    LogLevel[LogLevel["INFO"] = 4] = "INFO";
-    LogLevel[LogLevel["DEBUG"] = 5] = "DEBUG";
-    LogLevel[LogLevel["DEV"] = 6] = "DEV";
-})(LogLevel || (LogLevel = {}));
 const LogLevelKeyToLogLevel = {
     IMPORTANT: LogLevel.IMPORTANT,
     ERROR: LogLevel.ERROR,
@@ -28,22 +20,6 @@ const LogLevelKeyToLogLevel = {
     INFO: LogLevel.INFO,
     DEBUG: LogLevel.DEBUG,
     DEV: LogLevel.DEV,
-};
-const LogLevelToMethod = {
-    [LogLevel.IMPORTANT]: "log",
-    [LogLevel.ERROR]: "error",
-    [LogLevel.WARN]: "warn",
-    [LogLevel.INFO]: "info",
-    [LogLevel.DEBUG]: "log",
-    [LogLevel.DEV]: "log",
-};
-const LogLevelToCSS = {
-    [LogLevel.IMPORTANT]: "font-weight: bold; color: blue;",
-    [LogLevel.ERROR]: "",
-    [LogLevel.WARN]: "",
-    [LogLevel.INFO]: "font-style: italic; color: blue;",
-    [LogLevel.DEBUG]: "font-style: italic; color: #444;",
-    [LogLevel.DEV]: "color: #004b68;",
 };
 let GLOBAL_LOG_LEVEL = LogLevel.ERROR;
 const apiURL = api.apiURL;
@@ -65,64 +41,6 @@ const INVOKE_EXTENSIONS_BLOCKLIST = [
             "https://github.com/jags111/efficiency-nodes-comfyui/pull/203 is pulled.",
     },
 ];
-class Logger {
-    log(level, message, ...args) {
-        var _a;
-        const [n, v] = this.logParts(level, message, ...args);
-        (_a = console[n]) === null || _a === void 0 ? void 0 : _a.call(console, ...v);
-    }
-    logParts(level, message, ...args) {
-        if (level <= GLOBAL_LOG_LEVEL) {
-            const css = LogLevelToCSS[level] || "";
-            if (level === LogLevel.DEV) {
-                message = `🔧 ${message}`;
-            }
-            return [LogLevelToMethod[level], [`%c${message}`, css, ...args]];
-        }
-        return ["none", []];
-    }
-}
-class LogSession {
-    constructor(name) {
-        this.name = name;
-        this.logger = new Logger();
-        this.logsCache = {};
-    }
-    logParts(level, message, ...args) {
-        message = `${this.name || ""}${message ? " " + message : ""}`;
-        return this.logger.logParts(level, message, ...args);
-    }
-    logPartsOnceForTime(level, time, message, ...args) {
-        message = `${this.name || ""}${message ? " " + message : ""}`;
-        const cacheKey = `${level}:${message}`;
-        const cacheEntry = this.logsCache[cacheKey];
-        const now = +new Date();
-        if (cacheEntry && cacheEntry.lastShownTime + time > now) {
-            return ["none", []];
-        }
-        const parts = this.logger.logParts(level, message, ...args);
-        if (console[parts[0]]) {
-            this.logsCache[cacheKey] = this.logsCache[cacheKey] || {};
-            this.logsCache[cacheKey].lastShownTime = now;
-        }
-        return parts;
-    }
-    debugParts(message, ...args) {
-        return this.logParts(LogLevel.DEBUG, message, ...args);
-    }
-    infoParts(message, ...args) {
-        return this.logParts(LogLevel.INFO, message, ...args);
-    }
-    warnParts(message, ...args) {
-        return this.logParts(LogLevel.WARN, message, ...args);
-    }
-    errorParts(message, ...args) {
-        return this.logParts(LogLevel.ERROR, message, ...args);
-    }
-    newSession(name) {
-        return new LogSession(`${this.name}${name}`);
-    }
-}
 class Rgthree extends EventTarget {
     constructor() {
         var _a, _b, _c;
@@ -133,7 +51,7 @@ class Rgthree extends EventTarget {
         this.progressBarEl = null;
         this.queueNodeIds = null;
         this.version = CONFIG_SERVICE.getConfigValue("version");
-        this.logger = new LogSession("[rgthree]");
+        this.logger = LOGGER;
         this.monitorBadLinksAlerted = false;
         this.monitorLinkTimeout = null;
         this.processingQueue = false;
@@ -714,7 +632,7 @@ class Rgthree extends EventTarget {
             level = LogLevelKeyToLogLevel[CONFIG_SERVICE.getConfigValue("log_level")];
         }
         if (level != null) {
-            GLOBAL_LOG_LEVEL = level;
+            this.logger.setMaxLogLevel(level);
         }
     }
     logParts(level, message, ...args) {

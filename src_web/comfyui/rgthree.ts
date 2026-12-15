@@ -27,6 +27,7 @@ import {NodeTypesString, addRgthree, getNodeTypeStrings} from "./constants.js";
 import {rgthreeApi} from "rgthree/common/rgthree_api.js";
 import {RgthreeProgressBar} from "rgthree/common/progress_bar.js";
 import {RgthreeConfigDialog} from "./config.js";
+import {LOGGER, LogLevel} from "./services/logger_service.js";
 import {
   iconGear,
   iconNode,
@@ -36,15 +37,6 @@ import {
 } from "rgthree/common/media/svgs.js";
 import {createElement, queryAll, query} from "rgthree/common/utils_dom.js";
 
-export enum LogLevel {
-  IMPORTANT = 1,
-  ERROR,
-  WARN,
-  INFO,
-  DEBUG,
-  DEV,
-}
-
 const LogLevelKeyToLogLevel: {[key: string]: LogLevel} = {
   IMPORTANT: LogLevel.IMPORTANT,
   ERROR: LogLevel.ERROR,
@@ -52,24 +44,6 @@ const LogLevelKeyToLogLevel: {[key: string]: LogLevel} = {
   INFO: LogLevel.INFO,
   DEBUG: LogLevel.DEBUG,
   DEV: LogLevel.DEV,
-};
-
-type ConsoleLogFns = "log" | "error" | "warn" | "debug" | "info";
-const LogLevelToMethod: {[key in LogLevel]: ConsoleLogFns} = {
-  [LogLevel.IMPORTANT]: "log",
-  [LogLevel.ERROR]: "error",
-  [LogLevel.WARN]: "warn",
-  [LogLevel.INFO]: "info",
-  [LogLevel.DEBUG]: "log",
-  [LogLevel.DEV]: "log",
-};
-const LogLevelToCSS: {[key in LogLevel]: string} = {
-  [LogLevel.IMPORTANT]: "font-weight: bold; color: blue;",
-  [LogLevel.ERROR]: "",
-  [LogLevel.WARN]: "",
-  [LogLevel.INFO]: "font-style: italic; color: blue;",
-  [LogLevel.DEBUG]: "font-style: italic; color: #444;",
-  [LogLevel.DEV]: "color: #004b68;",
 };
 
 let GLOBAL_LOG_LEVEL = LogLevel.ERROR;
@@ -115,101 +89,6 @@ const INVOKE_EXTENSIONS_BLOCKLIST = [
   },
 ];
 
-/** A basic wrapper around logger. */
-class Logger {
-  /** Logs a message to the console if it meets the current log level. */
-  log(level: LogLevel, message: string, ...args: any[]) {
-    const [n, v] = this.logParts(level, message, ...args);
-    console[n]?.(...v);
-  }
-
-  /**
-   * Returns a tuple of the console function and its arguments. Useful for callers to make the
-   * actual console.<fn> call to gain benefits of DevTools knowing the source line.
-   *
-   * If the input is invalid or the level doesn't meet the configuration level, then the return
-   * value is an unknown function and empty set of values. Callers can use optionla chaining
-   * successfully:
-   *
-   *     const [fn, values] = logger.logPars(LogLevel.INFO, 'my message');
-   *     console[fn]?.(...values); // Will work even if INFO won't be logged.
-   *
-   */
-  logParts(level: LogLevel, message: string, ...args: any[]): [ConsoleLogFns, any[]] {
-    if (level <= GLOBAL_LOG_LEVEL) {
-      const css = LogLevelToCSS[level] || "";
-      if (level === LogLevel.DEV) {
-        message = `🔧 ${message}`;
-      }
-      return [LogLevelToMethod[level], [`%c${message}`, css, ...args]];
-    }
-    return ["none" as "info", []];
-  }
-}
-
-/**
- * A log session, with the name as the prefix. A new session will stack prefixes.
- */
-class LogSession {
-  readonly logger = new Logger();
-  readonly logsCache: {[key: string]: {lastShownTime: number}} = {};
-
-  constructor(readonly name?: string) {}
-
-  /**
-   * Returns the console log method to use and the arguments to pass so the call site can log from
-   * there. This extra work at the call site allows for easier debugging in the dev console.
-   *
-   *     const [logMethod, logArgs] = logger.logParts(LogLevel.DEBUG, message, ...args);
-   *     console[logMethod]?.(...logArgs);
-   */
-  logParts(level: LogLevel, message?: string, ...args: any[]): [ConsoleLogFns, any[]] {
-    message = `${this.name || ""}${message ? " " + message : ""}`;
-    return this.logger.logParts(level, message, ...args);
-  }
-
-  logPartsOnceForTime(
-    level: LogLevel,
-    time: number,
-    message?: string,
-    ...args: any[]
-  ): [ConsoleLogFns, any[]] {
-    message = `${this.name || ""}${message ? " " + message : ""}`;
-    const cacheKey = `${level}:${message}`;
-    const cacheEntry = this.logsCache[cacheKey];
-    const now = +new Date();
-    if (cacheEntry && cacheEntry.lastShownTime + time > now) {
-      return ["none" as "info", []];
-    }
-    const parts = this.logger.logParts(level, message, ...args);
-    if (console[parts[0]]) {
-      this.logsCache[cacheKey] = this.logsCache[cacheKey] || ({} as {lastShownTime: number});
-      this.logsCache[cacheKey]!.lastShownTime = now;
-    }
-    return parts;
-  }
-
-  debugParts(message?: string, ...args: any[]) {
-    return this.logParts(LogLevel.DEBUG, message, ...args);
-  }
-
-  infoParts(message?: string, ...args: any[]) {
-    return this.logParts(LogLevel.INFO, message, ...args);
-  }
-
-  warnParts(message?: string, ...args: any[]) {
-    return this.logParts(LogLevel.WARN, message, ...args);
-  }
-
-  errorParts(message?: string, ...args: any[]) {
-    return this.logParts(LogLevel.ERROR, message, ...args);
-  }
-
-  newSession(name?: string) {
-    return new LogSession(`${this.name}${name}`);
-  }
-}
-
 export type RgthreeUiMessage = {
   id: string;
   message: string;
@@ -238,7 +117,7 @@ class Rgthree extends EventTarget {
 
   readonly version = CONFIG_SERVICE.getConfigValue("version");
 
-  logger = new LogSession("[rgthree]");
+  logger = LOGGER;
 
   monitorBadLinksAlerted = false;
   monitorLinkTimeout: number | null = null;
@@ -1027,7 +906,7 @@ class Rgthree extends EventTarget {
       level = LogLevelKeyToLogLevel[CONFIG_SERVICE.getConfigValue("log_level")];
     }
     if (level != null) {
-      GLOBAL_LOG_LEVEL = level;
+      this.logger.setMaxLogLevel(level)
     }
   }
 

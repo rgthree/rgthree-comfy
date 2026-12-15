@@ -14,7 +14,8 @@ import type {RgthreeBaseServerNodeConstructor} from "typings/rgthree.js";
 import {app} from "scripts/app.js";
 import {ComfyWidgets} from "scripts/widgets.js";
 import {SERVICE as KEY_EVENT_SERVICE} from "./services/key_events_services.js";
-import {LogLevel, rgthree} from "./rgthree.js";
+import {rgthree} from "./rgthree.js";
+import {LogLevel} from "./services/logger_service.js";
 import {addHelpMenuItem} from "./utils.js";
 import {RgthreeHelpDialog} from "rgthree/common/dialog.js";
 import {

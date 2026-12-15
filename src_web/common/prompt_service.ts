@@ -12,6 +12,7 @@ import type {
 import { api } from "scripts/api.js";
 import type { NodeId, LGraph as TLGraph, LGraphCanvas as TLGraphCanvas } from "@comfyorg/frontend";
 import { Resolver, getResolver } from "./shared_utils.js";
+import { LOGGER } from "../comfyui/services/logger_service.js";
 
 /**
  * Wraps general data of a prompt's execution.
@@ -184,7 +185,8 @@ class PromptService extends EventTarget {
     api.addEventListener("execution_start", (e: CustomEvent<ComfyApiEventDetailExecutionStart>) => {
       // console.log("execution_start", JSON.stringify(e.detail));
       if (!this.promptsMap.has(e.detail.prompt_id)) {
-        console.warn("'execution_start' fired before prompt was made.");
+        const [fn, v] = LOGGER.warnParts("'execution_start' fired before prompt was made.");
+        console[fn]?.(...v);
       }
       const prompt = this.getOrMakePrompt(e.detail.prompt_id);
       this.currentExecution = prompt;
@@ -195,7 +197,8 @@ class PromptService extends EventTarget {
       // console.log("executing", JSON.stringify(e.detail));
       if (!this.currentExecution) {
         this.currentExecution = this.getOrMakePrompt("unknown");
-        console.warn("'executing' fired before prompt was made.");
+        const [fn, v] = LOGGER.warnParts("'executing' fired before prompt was made.");
+        console[fn]?.(...v);
       }
       this.currentExecution.executing(e.detail);
       this.dispatchProgressUpdate();
@@ -208,7 +211,8 @@ class PromptService extends EventTarget {
       // console.log("progress", JSON.stringify(e.detail));
       if (!this.currentExecution) {
         this.currentExecution = this.getOrMakePrompt(e.detail.prompt_id);
-        console.warn("'progress' fired before prompt was made.");
+        const [fn, v] = LOGGER.warnParts("'progress' fired before prompt was made.");
+        console[fn]?.(...v);
       }
       this.currentExecution.executing(e.detail.node, e.detail.value, e.detail.max);
       this.dispatchProgressUpdate();
@@ -218,7 +222,8 @@ class PromptService extends EventTarget {
       // console.log("execution_cached", JSON.stringify(e.detail));
       if (!this.currentExecution) {
         this.currentExecution = this.getOrMakePrompt(e.detail.prompt_id);
-        console.warn("'execution_cached' fired before prompt was made.");
+        const [fn, v] = LOGGER.warnParts("'execution_cached' fired before prompt was made.");
+        console[fn]?.(...v);
       }
       for (const cached of e.detail.nodes) {
         this.currentExecution.executing(cached);
@@ -230,7 +235,8 @@ class PromptService extends EventTarget {
       // console.log("executed", JSON.stringify(e.detail));
       if (!this.currentExecution) {
         this.currentExecution = this.getOrMakePrompt(e.detail.prompt_id);
-        console.warn("'executed' fired before prompt was made.");
+        const [fn, v] = LOGGER.warnParts("'executed' fired before prompt was made.");
+        console[fn]?.(...v);
       }
     });
 
@@ -238,7 +244,8 @@ class PromptService extends EventTarget {
       // console.log("execution_error", e.detail);
       if (!this.currentExecution) {
         this.currentExecution = this.getOrMakePrompt(e.detail.prompt_id);
-        console.warn("'execution_error' fired before prompt was made.");
+        const [fn, v] = LOGGER.warnParts("'execution_error' fired before prompt was made.");
+        console[fn]?.(...v);
       }
       this.currentExecution?.error(e.detail);
       this.dispatchProgressUpdate();

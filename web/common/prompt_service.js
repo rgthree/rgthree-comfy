@@ -1,5 +1,6 @@
 import { api } from "../../scripts/api.js";
 import { getResolver } from "./shared_utils.js";
+import { LOGGER } from "../comfyui/services/logger_service.js";
 export class PromptExecution {
     constructor(id) {
         this.promptApi = null;
@@ -113,17 +114,21 @@ class PromptService extends EventTarget {
             this.dispatchProgressUpdate();
         });
         api.addEventListener("execution_start", (e) => {
+            var _a;
             if (!this.promptsMap.has(e.detail.prompt_id)) {
-                console.warn("'execution_start' fired before prompt was made.");
+                const [fn, v] = LOGGER.warnParts("'execution_start' fired before prompt was made.");
+                (_a = console[fn]) === null || _a === void 0 ? void 0 : _a.call(console, ...v);
             }
             const prompt = this.getOrMakePrompt(e.detail.prompt_id);
             this.currentExecution = prompt;
             this.dispatchProgressUpdate();
         });
         api.addEventListener("executing", (e) => {
+            var _a;
             if (!this.currentExecution) {
                 this.currentExecution = this.getOrMakePrompt("unknown");
-                console.warn("'executing' fired before prompt was made.");
+                const [fn, v] = LOGGER.warnParts("'executing' fired before prompt was made.");
+                (_a = console[fn]) === null || _a === void 0 ? void 0 : _a.call(console, ...v);
             }
             this.currentExecution.executing(e.detail);
             this.dispatchProgressUpdate();
@@ -132,17 +137,21 @@ class PromptService extends EventTarget {
             }
         });
         api.addEventListener("progress", (e) => {
+            var _a;
             if (!this.currentExecution) {
                 this.currentExecution = this.getOrMakePrompt(e.detail.prompt_id);
-                console.warn("'progress' fired before prompt was made.");
+                const [fn, v] = LOGGER.warnParts("'progress' fired before prompt was made.");
+                (_a = console[fn]) === null || _a === void 0 ? void 0 : _a.call(console, ...v);
             }
             this.currentExecution.executing(e.detail.node, e.detail.value, e.detail.max);
             this.dispatchProgressUpdate();
         });
         api.addEventListener("execution_cached", (e) => {
+            var _a;
             if (!this.currentExecution) {
                 this.currentExecution = this.getOrMakePrompt(e.detail.prompt_id);
-                console.warn("'execution_cached' fired before prompt was made.");
+                const [fn, v] = LOGGER.warnParts("'execution_cached' fired before prompt was made.");
+                (_a = console[fn]) === null || _a === void 0 ? void 0 : _a.call(console, ...v);
             }
             for (const cached of e.detail.nodes) {
                 this.currentExecution.executing(cached);
@@ -150,18 +159,21 @@ class PromptService extends EventTarget {
             this.dispatchProgressUpdate();
         });
         api.addEventListener("executed", (e) => {
-            if (!this.currentExecution) {
-                this.currentExecution = this.getOrMakePrompt(e.detail.prompt_id);
-                console.warn("'executed' fired before prompt was made.");
-            }
-        });
-        api.addEventListener("execution_error", (e) => {
             var _a;
             if (!this.currentExecution) {
                 this.currentExecution = this.getOrMakePrompt(e.detail.prompt_id);
-                console.warn("'execution_error' fired before prompt was made.");
+                const [fn, v] = LOGGER.warnParts("'executed' fired before prompt was made.");
+                (_a = console[fn]) === null || _a === void 0 ? void 0 : _a.call(console, ...v);
             }
-            (_a = this.currentExecution) === null || _a === void 0 ? void 0 : _a.error(e.detail);
+        });
+        api.addEventListener("execution_error", (e) => {
+            var _a, _b;
+            if (!this.currentExecution) {
+                this.currentExecution = this.getOrMakePrompt(e.detail.prompt_id);
+                const [fn, v] = LOGGER.warnParts("'execution_error' fired before prompt was made.");
+                (_a = console[fn]) === null || _a === void 0 ? void 0 : _a.call(console, ...v);
+            }
+            (_b = this.currentExecution) === null || _b === void 0 ? void 0 : _b.error(e.detail);
             this.dispatchProgressUpdate();
         });
     }

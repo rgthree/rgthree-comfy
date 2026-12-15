@@ -12,6 +12,8 @@ import {rgthree} from "./rgthree.js";
 
 let hasShownAlertForUpdatingInt = false;
 
+const logger = rgthree.newLogSession("[DisplayAny]");
+
 app.registerExtension({
   name: "rgthree.DisplayAny",
   async beforeRegisterNodeDef(nodeType: typeof LGraphNode, nodeData: ComfyNodeDef, app: ComfyApp) {
@@ -35,10 +37,11 @@ app.registerExtension({
             // saving it to the metadata would just be confusing. So, we clear it here.
             n.widgets_values![index] = "";
           } else {
-            console.warn(
+            const [fn, v] = logger.warnParts(
               "No serialized node found in workflow. May be attributed to " +
                 "https://github.com/comfyanonymous/ComfyUI/issues/2193",
             );
+            console[fn]?.(...v);
           }
           return "";
         };

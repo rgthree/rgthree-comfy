@@ -3,6 +3,7 @@ import { ComfyWidgets } from "../../scripts/widgets.js";
 import { addConnectionLayoutSupport } from "./utils.js";
 import { rgthree } from "./rgthree.js";
 let hasShownAlertForUpdatingInt = false;
+const logger = rgthree.newLogSession("[DisplayAny]");
 app.registerExtension({
     name: "rgthree.DisplayAny",
     async beforeRegisterNodeDef(nodeType, nodeData, app) {
@@ -13,13 +14,15 @@ app.registerExtension({
                 this.showValueWidget = ComfyWidgets["STRING"](this, "output", ["STRING", { multiline: true }], app).widget;
                 this.showValueWidget.inputEl.readOnly = true;
                 this.showValueWidget.serializeValue = async (node, index) => {
+                    var _a;
                     const n = rgthree.getNodeFromInitialGraphToPromptSerializedWorkflowBecauseComfyUIBrokeStuff(node);
                     if (n) {
                         n.widgets_values[index] = "";
                     }
                     else {
-                        console.warn("No serialized node found in workflow. May be attributed to " +
+                        const [fn, v] = logger.warnParts("No serialized node found in workflow. May be attributed to " +
                             "https://github.com/comfyanonymous/ComfyUI/issues/2193");
+                        (_a = console[fn]) === null || _a === void 0 ? void 0 : _a.call(console, ...v);
                     }
                     return "";
                 };
