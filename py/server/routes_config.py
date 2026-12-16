@@ -50,20 +50,24 @@ async def get_logo(request, as_markup=False):
   # placeholders directly, and never serve non-SVG content.
   if '<svg' not in svg.lower():
     svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"></svg>'
-  resp = svg.replace('{bg}', bg).replace('{fg}', fg)
+  color_pattern = r'^(transparent|#(?:[0-9a-fA-F]{3,4}){1,2})$'
+  if re.match(color_pattern, bg):
+    svg = svg.replace('{bg}', bg)
+  if re.match(color_pattern, fg):
+    svg = svg.replace('{fg}', fg)
   if w is not None:
-    resp = re.sub(r'(<svg[^\>]*?)width="[^\"]+"', r'\1', resp)
+    svg = re.sub(r'(<svg[^\>]*?)width="[^\"]+"', r'\1', svg)
     if str(w).isnumeric():
-      resp = re.sub(r'<svg', f'<svg width="{w}"', resp)
+      svg = re.sub(r'<svg', f'<svg width="{w}"', svg)
   if h is not None:
-    resp = re.sub(r'(<svg[^\>]*?)height="[^\"]+"', r'\1', resp)
+    svg = re.sub(r'(<svg[^\>]*?)height="[^\"]+"', r'\1', svg)
     if str(h).isnumeric():
-      resp = re.sub(r'<svg', f'<svg height="{h}"', resp)
-  if css_class is not None:
-    resp = re.sub(r'<svg', f'<svg class="{css_class}"', resp)
+      svg = re.sub(r'<svg', f'<svg height="{h}"', svg)
+  if css_class is not None and re.match(r'[a-zA-Z0-9_-]', css_class):
+    svg = re.sub(r'<svg', f'<svg class="{css_class}"', svg)
   if as_markup:
-    resp = re.sub(r'^.*?<svg', r'<svg', resp, flags=re.DOTALL)
-  return web.Response(text=resp, content_type='image/svg+xml')
+    svg = re.sub(r'^.*?<svg', r'<svg', svg, flags=re.DOTALL)
+  return web.Response(text=svg, content_type='image/svg+xml')
 
 
 @routes.get('/rgthree/logo_markup.svg')

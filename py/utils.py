@@ -163,7 +163,7 @@ def sub_abspath(parent_dir: str, rel_path: str):
   """Resolves the abspath under a parent directory ensuring it exists and is contained within."""
   rel_path = os.path.join(parent_dir, rel_path)
   abs_path = abspath(rel_path)
-  if not path_exists(abs_path) or not abs_path.startswith(parent_dir):
+  if not path_exists(abs_path) or os.path.commonpath([parent_dir, abs_path]) != parent_dir:
     return None
   return abs_path
 

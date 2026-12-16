@@ -31,6 +31,8 @@ def set_default_page_resources(path, routes):
   async def get_resource(request):
     """Returns a resource file."""
     filepath = request.match_info['file']
+    if "/" in filepath or "\\" in filepath:
+      raise ValueError(f'Resource file should be the file only: "{filepath}"')
     abspath = sub_abspath(os.path.join(DIR_WEB, path), filepath)
     if abspath is None:
       return web.HTTPNotFound()
@@ -39,6 +41,12 @@ def set_default_page_resources(path, routes):
   @routes.get(f'/rgthree/{path}/{{subdir}}/{{file}}')
   async def get_resource_subdir(request):
     """Returns a resource file."""
+    subdir = request.match_info['subdir']
+    if "/" in subdir or "\\" in subdir:
+      raise ValueError(f'Resource directory should be the directory name: "{subdir}"')
+    file = request.match_info['file']
+    if "/" in file or "\\" in file:
+      raise ValueError(f'Resource file should be the file only: "{file}"')
     filepath = os.path.join(request.match_info['subdir'], request.match_info['file'])
     abspath = sub_abspath(os.path.join(DIR_WEB, path), filepath)
     if abspath is None:
