@@ -63,7 +63,7 @@ async def get_logo(request, as_markup=False):
     svg = re.sub(r'(<svg[^\>]*?)height="[^\"]+"', r'\1', svg)
     if str(h).isnumeric():
       svg = re.sub(r'<svg', f'<svg height="{h}"', svg)
-  if css_class is not None and re.match(r'[a-zA-Z0-9_-]', css_class):
+  if css_class is not None and re.fullmatch(r'[a-zA-Z0-9_ -]+', css_class):
     svg = re.sub(r'<svg', f'<svg class="{css_class}"', svg)
   if as_markup:
     svg = re.sub(r'^.*?<svg', r'<svg', svg, flags=re.DOTALL)
