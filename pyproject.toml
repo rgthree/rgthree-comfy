@@ -1,7 +1,7 @@
 [project]
 name = "rgthree-comfy"
 description = "Making ComfyUI more comfortable."
-version = "1.0.2612150049"
+version = "1.0.2612152214"
 license = { file = "LICENSE" }
 dependencies = []
 

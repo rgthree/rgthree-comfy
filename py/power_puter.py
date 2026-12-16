@@ -8,6 +8,7 @@ under an MIT License https://github.com/pythongosssss/ComfyUI-Custom-Scripts/blo
 
 import ast
 import json
+import inspect
 import random
 import re
 import time
@@ -20,7 +21,7 @@ from typing import Any, Iterable, Optional, Union
 from types import MappingProxyType
 
 from .constants import get_category, get_name
-from .utils import ByPassTypeTuple, FlexibleOptionalInputType, any_type, get_dict_value
+from .utils import ByPassTypeTuple, FlexibleOptionalInputType, any_type, get_dict_value, is_instance_or_reference
 from .log import log_node_error, log_node_warn, log_node_info
 from .power_puter_builtins import PowerPuterBuiltins
 
@@ -43,10 +44,10 @@ class LoopContinue(Exception):
 
 _BUILTINS = PowerPuterBuiltins()
 
-# A dict of types to blocked attributes/methods. Used to disallow file system access or other
-# invocations we may want to block. Necessary for any instance type that is possible to create from
-# the code or standard ComfyUI inputs.
-_BLOCKED_METHODS_OR_ATTRS = MappingProxyType({
+# A dict of types to blocked methods/calls. Used to disallow undesired calls, like thwarting file
+# system access or other invocations we may want to block. Necessary for any instance type that is
+# possible to create from the code or standard ComfyUI inputs.
+_BLOCKED_INSTANCE_CALLS = MappingProxyType({
   # A user does not have access to the numpy module directly, so they cannot invoke `numpy.save`.
   # However, a user can access a numpy.ndarray instance from a tensor and, from there, an attempt to
   # call `tofile` or `dump` etc. would need to be blocked.
@@ -55,6 +56,41 @@ _BLOCKED_METHODS_OR_ATTRS = MappingProxyType({
   # Disallow access for anything to prefixed with an underscore for all objects.
   object: [re.compile(r'^_')],
 })
+
+
+def raise_if_blocked_call(call, attr_inst=None, _call_args=None, _call_kwargs=None):
+  """Checks if a method call should be blocked and raises an error if so."""
+  # Allow class instantiation.
+  if inspect.isclass(call):
+    return
+  # Disallow unbound or static method calls as all calls should either be instance methods, or our
+  # defined special built-ins.
+  if attr_inst is None and (not hasattr(call, "__self__") or call.__self__ is None):
+    raise ValueError(f'Disallowed unbound call. {call}')
+  inst = attr_inst if attr_inst is not None else call.__self__
+  name = call.__name__
+  for typ, names in _BLOCKED_INSTANCE_CALLS.items():
+    if is_instance_or_reference(inst, typ):
+      found = next(
+        (n for n in names if isinstance(n, re.Pattern) and n.search(str(name)) or name == n), None
+      )
+      if found:
+        raise ValueError(f'Disallowed call to {name} for {typ}.')
+
+
+def get_safe_attr(instance, attr, default: Any = '___UNSET___'):
+  """Restricts the access of disallowed attributes."""
+  # Block access to any "_" prefixed attr. Other blocks may occur for functon calls (which may
+  # pass through this check) and are enforced seperately below or at the ast.Call handler.
+  if str(attr).startswith('_'):
+    raise ValueError(f'Disallowed access to "{attr}"')
+  try:
+    val = instance[attr]
+  except (TypeError, IndexError, KeyError):
+    if default == '___UNSET___':
+      return getattr(instance, attr)
+    val = getattr(instance, attr, default)
+  return val
 
 
 # Series of regex checks for usage of a non-deterministic function. Using these is fine, but means
@@ -425,37 +461,32 @@ class _Puter:
       else:
         # Slice could be a name or a constant; evaluate it
         attr = self._eval_statement(stmt.slice, ctx=ctx)
-      # Check if we're blocking access to this attribute/method on this item type.
-      for typ, names in _BLOCKED_METHODS_OR_ATTRS.items():
-        if isinstance(item, typ):
-          found = next(
-            (n for n in names if isinstance(n, re.Pattern) and n.search(str(attr)) or attr == n),
-            None
-          )
-          if found:
-            raise ValueError(f'Disallowed access to "{attr}" for type {typ}.')
       try:
-        val = item[attr]
-      except (TypeError, IndexError, KeyError):
-        try:
-          val = getattr(item, attr)
-        except AttributeError:
-          # Don't throw on trying to access a key on a dict, just return None.
-          if isinstance(item, dict):
-            val = None
-            # Check that this dict in particular is data returned by a `node()` builtin by looking
-            # for the class_type and matching that against any functions for the node class_type in
-            # the power_puter_builtins.
-            class_type = get_dict_value(item, "class_type")
-            if class_type is not None:
-              class_wrapper = getattr(_BUILTINS, class_type, None)
-              if class_wrapper is not None:
-                val = getattr(class_wrapper, attr, None)
-          else:
-            raise
+        val = get_safe_attr(item, attr)
+      except AttributeError:
+        # Don't throw on trying to access a key on a dict, just return None.
+        if isinstance(item, dict):
+          val = None
+          # Check that this dict in particular is data returned by a `node()` builtin by looking
+          # for the class_type and matching that against any functions for the node class_type in
+          # the power_puter_builtins.
+          class_type = get_dict_value(item, "class_type")
+          print(f'\n\n\n{class_type}')
+          if class_type is not None:
+            class_wrapper = get_safe_attr(_BUILTINS, class_type, None)
+            if class_wrapper is not None:
+              val = get_safe_attr(class_wrapper, attr, None)
+        else:
+          raise
       # If our previous statement was a call, return the reference and instance back to the astCall
       # handler.
       if isinstance(prev_stmt, ast.Call) and val is not None:
+        # As we're making an astCall and since we have the instance evaluated already, check that
+        # we're not blocking. This is sort-of a no-op since we check in the astCall handler as well
+        # which would have either failed with the same instance on the function's reference anyway,
+        # or failed if it was not the same instance because it's unbound. However, checking here
+        # with this evaluated reference allows us to be more verbose in the blocked calls list.
+        raise_if_blocked_call(val, attr_inst=item)
         return (val, item)
       return val
 
@@ -498,7 +529,7 @@ class _Puter:
       if stmt.id in ctx:
         val = ctx[stmt.id]
         return val
-      val = getattr(_BUILTINS, stmt.id, None)
+      val = get_safe_attr(_BUILTINS, stmt.id, None)
       if val is not None:
         return val
       raise NameError(f"Name not found: {stmt.id}")
@@ -598,6 +629,7 @@ class _Puter:
       return final_list
 
     if isinstance(stmt, ast.Call):
+      check_call = True
       call = None
       args = []
       kwargs = {}
@@ -613,7 +645,7 @@ class _Puter:
       name = ''
       if isinstance(stmt.func, ast.Name):
         name = stmt.func.id
-        builtin = getattr(_BUILTINS, name, None)
+        builtin = get_safe_attr(_BUILTINS, name, None)
         if builtin is not None:
           call = builtin
 
@@ -621,10 +653,13 @@ class _Puter:
       if isinstance(call, str) and call.startswith('power_puter.'):
         if call == 'power_puter._get_node':
           call = self._get_node
+          check_call = False  # Skip check, we know the prefixed call.
         elif call == 'power_puter._get_nodes':
           call = self._get_nodes
+          check_call = False  # Skip check, we know the prefixed call.
         elif call == 'power_puter._get_input_node':
           call = self._get_input_node
+          check_call = False  # Skip check, we know the prefixed call.
 
       if not call:
         raise ValueError(f'No call for ast.Call {name}')
@@ -633,6 +668,8 @@ class _Puter:
         args.append(self._eval_statement(arg, ctx=ctx))
       for kwarg in stmt.keywords:
         kwargs[kwarg.arg] = self._eval_statement(kwarg.value, ctx=ctx)
+      if check_call:
+        raise_if_blocked_call(call, _call_args=args, _call_kwargs=kwargs)
       return call(*args, **kwargs)
 
     if isinstance(stmt, ast.Compare):
