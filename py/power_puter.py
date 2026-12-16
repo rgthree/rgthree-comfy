@@ -7,8 +7,8 @@ under an MIT License https://github.com/pythongosssss/ComfyUI-Custom-Scripts/blo
 """
 
 import ast
+import copy
 import json
-import inspect
 import random
 import re
 import time
@@ -18,10 +18,11 @@ import torch
 import numpy as np
 
 from typing import Any, Iterable, Optional, Union
-from types import MappingProxyType
+from types import BuiltinMethodType, FunctionType, MappingProxyType, MethodType
+from zoneinfo import ZoneInfo
 
 from .constants import get_category, get_name
-from .utils import ByPassTypeTuple, FlexibleOptionalInputType, any_type, get_dict_value, is_instance_or_reference
+from .utils import ByPassTypeTuple, FlexibleOptionalInputType, any_type, get_dict_value
 from .log import log_node_error, log_node_warn, log_node_info
 from .power_puter_builtins import PowerPuterBuiltins
 
@@ -44,54 +45,252 @@ class LoopContinue(Exception):
 
 _BUILTINS = PowerPuterBuiltins()
 
-# A dict of types to blocked methods/calls. Used to disallow undesired calls, like thwarting file
-# system access or other invocations we may want to block. Necessary for any instance type that is
-# possible to create from the code or standard ComfyUI inputs.
-_BLOCKED_INSTANCE_CALLS = MappingProxyType({
-  # A user does not have access to the numpy module directly, so they cannot invoke `numpy.save`.
-  # However, a user can access a numpy.ndarray instance from a tensor and, from there, an attempt to
-  # call `tofile` or `dump` etc. would need to be blocked.
-  np.ndarray: ['tofile', 'dump'],
-  torch.UntypedStorage: ['from_file'],
-  str: ['format', 'format_map'],  # f-string for formatting; format and format_map can expose env.
-  # Disallow access for anything to prefixed with an underscore for all objects.
-  object: [re.compile(r'^_')],
+_INSPECTING_BUILTINS = ('type', 'str', 'print', 'bool', 'len', 'dir')
+_REPACKING_BUILTINS = ('list', 'tuple', 'enumerate', 'choice')
+_REPACKING_LIST_METHODS = ('append', 'extend', 'insert', 'pop', 'clear', 'copy', 'reverse')
+_STORED_ARGUMENT_INDEX = {'append': 0, 'insert': 1}
+_ITERATING_LIST_METHODS = ('extend',)
+_MAX_DICTS_REMEMBERED = 64
+
+
+def _public_names(obj, exclude=()) -> frozenset:
+  return frozenset(n for n in dir(obj) if not n.startswith('_') and n not in exclude)
+
+
+_DICT_VIEWS = (type({}.keys()), type({}.values()), type({}.items()))
+# Reading what these hold would use it up or run it.
+_UNREADABLE_TYPES = (enumerate, MappingProxyType)
+_SCALAR_TYPE_IDS = frozenset(map(id, (str, bytes, int, float, complex, bool, type(None))))
+
+_ALLOWED_ATTRS = MappingProxyType({
+  type(_BUILTINS): _public_names(_BUILTINS),
+  type(_BUILTINS.random): _public_names(_BUILTINS.random),
+  type(_BUILTINS.datetime): _public_names(_BUILTINS.datetime),
+  PowerPuterBuiltins.PowerLoraLoaderWrapper:
+    _public_names(PowerPuterBuiltins.PowerLoraLoaderWrapper),
+  **{
+    typ: _public_names(typ) for typ in (
+      int, float, complex, bytes, list, tuple, dict, set, frozenset, range, slice, type(...),
+      type(None), MappingProxyType, *_DICT_VIEWS, enumerate, type(re.compile('').finditer('')),
+      re.Pattern, re.Match, datetime.date, datetime.datetime, datetime.time, datetime.timedelta,
+      datetime.timezone, datetime.tzinfo, ZoneInfo, type(datetime.date.min.isocalendar()),
+      torch.Size, torch.dtype, torch.device, np.dtype
+    )
+  },
+  # `format` and `format_map` can read attributes of their arguments.
+  str: _public_names(str, exclude=('format', 'format_map')),
+  # `tofile` and `dump` write files. `resize` can free memory that a view still reads.
+  np.ndarray: _public_names(np.ndarray, exclude=('tofile', 'dump', 'resize')),
+  np.generic: _public_names(np.generic, exclude=('tofile', 'dump')),
+  # The hooks keep a callback to run later. The rest return memory that was never written.
+  torch.Tensor: _public_names(
+    torch.Tensor,
+    exclude=(
+      'register_hook', 'register_post_accumulate_grad_hook', 'new', 'new_empty',
+      'new_empty_strided', 'resize_', 'resize_as_', 'resize_as_sparse_', 'set_', 'sparse_resize_'
+    )
+  ),
 })
 
+_ALLOWED_CLASSES = frozenset((
+  *(v for v in vars(_BUILTINS.datetime).values() if isinstance(v, type)),
+  *np.sctypeDict.values(),
+))
 
-def raise_if_blocked_call(call, attr_inst=None, _call_args=None, _call_kwargs=None):
-  """Checks if a method call should be blocked and raises an error if so."""
-  # Allow class instantiation.
-  if inspect.isclass(call):
+_LISTED_TYPE_IDS = frozenset(map(id, _ALLOWED_ATTRS))
+
+# Gates read a value through its listed type, never through the value: an object can fake its
+# `__class__`, and a subclass can override how it describes or iterates itself. A class is likewise
+# read through `type`, as its metaclass can override how it hashes, compares and gives attributes.
+# pylint: disable=unnecessary-dunder-call,unidiomatic-typecheck
+_mro_of = type.__dict__['__mro__'].__get__
+_dict_of = type.__dict__['__dict__'].__get__
+_name_of = type.__dict__['__name__'].__get__
+
+
+def _listed_ancestor(cls: type) -> Optional[type]:
+  return next((typ for typ in _mro_of(cls) if id(typ) in _LISTED_TYPE_IDS), None)
+
+
+def _listed_type(value) -> Optional[type]:
+  typ = _listed_ancestor(type(value))
+  # An array of Python objects hands every operation on it to those objects.
+  if typ in (np.ndarray, np.generic) and typ.dtype.__get__(value).hasobject:
+    return None
+  return typ
+
+
+def _held(value, typ: type) -> Iterable:
+  if typ is dict:
+    held = (*dict.keys(value), *dict.values(value))
+  elif typ in (list, tuple, set, frozenset):
+    held = tuple(typ.__iter__(value))
+  elif typ in _DICT_VIEWS:
+    held = tuple(value)
+  elif typ is slice:
+    held = (value.start, value.stop, value.step)
+  else:
+    return ()
+  # Scalars hold nothing, and one pass over the types is far cheaper than a visit to each.
+  return () if _SCALAR_TYPE_IDS.issuperset(map(id, map(type, held))) else held
+
+
+def _public_fields(cls: type) -> frozenset:
+  declared = (_dict_of(typ).get('__match_args__') for typ in _mro_of(cls))
+  fields = next((names for names in declared if names is not None), ())
+  if type(fields) is not tuple:
+    return frozenset()
+  return frozenset(name for name in fields if type(name) is str and not name.startswith('_'))
+
+
+def _is_allowed_class(value) -> bool:
+  return type(value) is type and value in _ALLOWED_CLASSES
+
+
+# pylint: enable=unnecessary-dunder-call,unidiomatic-typecheck
+
+
+def _find_unlisted(values, deep=False):
+  pending, seen = list(values), {}
+  while pending:
+    value = pending.pop()
+    typ = _listed_type(value)
+    if typ is None:
+      return value
+    if deep and id(value) not in seen:
+      seen[id(value)] = value
+      if typ in _UNREADABLE_TYPES:
+        return value
+      pending.extend(_held(value, typ))
+  return None
+
+
+def _allowed_attrs(instance) -> frozenset:
+  if issubclass(type(instance), type):
+    typ = _listed_ancestor(instance) if _is_allowed_class(instance) else None
+  else:
+    typ = _listed_type(instance)
+  if typ is None:
+    return frozenset()
+  if typ is tuple:
+    return _ALLOWED_ATTRS[tuple] | _public_fields(type(instance))
+  return _ALLOWED_ATTRS[typ]
+
+
+def _is_allowed_call(call) -> bool:
+  if issubclass(type(call), type):
+    return _is_allowed_class(call)
+  if not issubclass(type(call), BuiltinMethodType):
+    if not (issubclass(type(call), MethodType) and issubclass(type(call.__func__), FunctionType)):
+      return False
+  name, instance = call.__name__, call.__self__
+  # A method object can be built from any function, so the name must give back this method.
+  return name in _allowed_attrs(instance) and getattr(instance, name) == call
+
+
+def _bound_instance(call):
+  instance = getattr(call, '__self__', None)
+  # A class method is bound to its class, which was allowed with the call.
+  return None if issubclass(type(instance), type) else instance
+
+
+def _repacks_list(call) -> bool:
+  is_list = _listed_type(getattr(call, '__self__', None)) is list
+  return is_list and call.__name__ in _REPACKING_LIST_METHODS
+
+
+def is_repacking(operator: type, left, right) -> bool:
+  """True when the operator only joins or repeats lists or tuples, which reads nothing they hold."""
+  kinds = (type(left), type(right))
+  if operator is ast.Add:
+    return kinds[0] is kinds[1] and (kinds[0] is list or kinds[0] is tuple)
+  if operator is ast.Mult:
+    return any(a is int and (b is list or b is tuple) for a, b in (kinds, kinds[::-1]))
+  return False
+
+
+def _is_builtin(call, names) -> bool:
+  instance = getattr(call, '__self__', None)
+  return (instance is _BUILTINS or instance is _BUILTINS.random) and call.__name__ in names
+
+
+def raise_if_unlisted(*values, deep=False):
+  """Raises unless each value is listed. A deep check also covers what the values hold."""
+  unlisted = _find_unlisted(values, deep)
+  if unlisted is not None:
+    raise ValueError(f'Disallowed use of {_name_of(type(unlisted))}.')
+
+
+def raise_if_blocked_call(call):
+  """Raises unless the call is an allowed class, or a method allowed for its bound instance."""
+  if not _is_allowed_call(call):
+    raise ValueError(f'Disallowed call to {_name_of(type(call))}.')
+
+
+def raise_if_blocked_args(call, args, kwargs):
+  """Raises unless what the call reads is listed all the way down.
+
+  That is its bound instance and its arguments. An argument may instead be a callback, whose
+  bound instance then counts as an argument. A list method that only repacks reads neither its
+  list nor the value it stores, and one that iterates an argument reads no further than that.
+  """
+  if _is_builtin(call, _INSPECTING_BUILTINS):
     return
-  # Disallow unbound or static method calls as all calls should either be instance methods, or our
-  # defined special built-ins.
-  if attr_inst is None and (not hasattr(call, "__self__") or call.__self__ is None):
-    raise ValueError(f'Disallowed unbound call. {call}')
-  inst = attr_inst if attr_inst is not None else call.__self__
-  name = call.__name__
-  for typ, names in _BLOCKED_INSTANCE_CALLS.items():
-    if is_instance_or_reference(inst, typ):
-      found = next(
-        (n for n in names if isinstance(n, re.Pattern) and n.search(str(name)) or name == n), None
-      )
-      if found:
-        raise ValueError(f'Disallowed call to {name} for {typ}.')
+  if _is_allowed_call(call) and _repacks_list(call):
+    stored = _STORED_ARGUMENT_INDEX.get(call.__name__)
+    read = [value for index, value in enumerate(args) if index != stored]
+    raise_if_unlisted(*read, deep=call.__name__ not in _ITERATING_LIST_METHODS)
+    return
+  values = (*args, *kwargs.values())
+  data = [value for value in values if not _is_allowed_call(value)]
+  callbacks = [value for value in values if _is_allowed_call(value)]
+  if _is_allowed_call(call):
+    raise_if_unlisted_lookup(_bound_instance(call))
+  raise_if_unlisted(*map(_bound_instance, callbacks), deep=True)
+  raise_if_unlisted(*data, deep=not _is_builtin(call, _REPACKING_BUILTINS))
+  if _is_builtin(call, ('choice',)):
+    # Picking by position is a lookup when it is done in a dict.
+    for value in data:
+      raise_if_unlisted_keys(value)
+
+
+_DICTS_WITH_LISTED_KEYS = {}
+
+
+def raise_if_unlisted_keys(item):
+  """Raises when a dict has a key that is not listed all the way down. A lookup compares keys."""
+  if _listed_type(item) is not dict or _DICTS_WITH_LISTED_KEYS.get(id(item)) is item:
+    return
+  raise_if_unlisted(dict.keys(item), deep=True)
+  if len(_DICTS_WITH_LISTED_KEYS) >= _MAX_DICTS_REMEMBERED:
+    _DICTS_WITH_LISTED_KEYS.clear()
+  _DICTS_WITH_LISTED_KEYS[id(item)] = item
+
+
+def raise_if_unlisted_lookup(item):
+  """Raises unless the item is listed all the way down. Of a dict, a lookup reads only the keys."""
+  if _listed_type(item) is dict:
+    raise_if_unlisted_keys(item)
+  else:
+    raise_if_unlisted(item, deep=True)
+
+
+def raise_if_blocked_key(item, key):
+  """Raises unless the item is listed and its key is listed all the way down."""
+  raise_if_unlisted(item)
+  raise_if_unlisted_keys(item)
+  raise_if_unlisted(key, deep=True)
 
 
 def get_safe_attr(instance, attr, default: Any = '___UNSET___'):
-  """Restricts the access of disallowed attributes."""
-  # Block access to any "_" prefixed attr. Other blocks may occur for functon calls (which may
-  # pass through this check) and are enforced seperately below or at the ast.Call handler.
-  if str(attr).startswith('_'):
-    raise ValueError(f'Disallowed access to "{attr}"')
-  try:
-    val = instance[attr]
-  except (TypeError, IndexError, KeyError):
-    if default == '___UNSET___':
-      return getattr(instance, attr)
-    val = getattr(instance, attr, default)
-  return val
+  """Returns a dict key's value or an allowed attribute, else the default or raises."""
+  if issubclass(type(instance), dict) and attr in dict.keys(instance):
+    return dict.get(instance, attr)
+  if attr in _allowed_attrs(instance):
+    return getattr(instance, attr)
+  if default == '___UNSET___':
+    raise ValueError(f'Disallowed access to "{attr}" on {_name_of(type(instance))}.')
+  return default
 
 
 # Series of regex checks for usage of a non-deterministic function. Using these is fine, but means
@@ -358,6 +557,8 @@ class _Puter:
     except:
       random.setstate(initial_random_state)
       raise
+    finally:
+      _DICTS_WITH_LISTED_KEYS.clear()
     random.setstate(initial_random_state)
     return last_value
 
@@ -380,6 +581,9 @@ class _Puter:
 
   def _get_nodes(self, node_id: Union[int, str, re.Pattern, None] = None) -> list[Any]:
     """Get a list of the nodes that match the node_id, or all the nodes in the prompt."""
+    return copy.deepcopy(self._find_nodes(node_id))
+
+  def _find_nodes(self, node_id: Union[int, str, re.Pattern, None] = None) -> list[Any]:
     nodes = self._get_prompt_nodes().copy()
     if not node_id:
       return nodes
@@ -398,18 +602,19 @@ class _Puter:
   def _get_node(self, node_id: Union[int, str, re.Pattern, None] = None) -> Union[Any, None]:
     """Returns a prompt-node from the hidden prompt."""
     if node_id is None:
-      return self._get_prompt_node()
-    nodes = self._get_nodes(node_id)
+      return copy.deepcopy(self._get_prompt_node())
+    nodes = self._find_nodes(node_id)
     if nodes and len(nodes) > 1:
       log_node_warn(_NODE_NAME, f"More than one node found for '{node_id}'. Returning first.")
-    return nodes[0] if nodes else None
+    return copy.deepcopy(nodes[0]) if nodes else None
 
   def _get_input_node(self, input_name, node=None):
     """Gets the (non-muted) node of an input connection from a node (default to the power puter)."""
     node = node if node else self._get_prompt_node()
     try:
       connected_node_id = node['inputs'][input_name][0]
-      return [n for n in self._get_prompt_nodes() if n['id'] == connected_node_id][0]
+      found = [n for n in self._get_prompt_nodes() if n['id'] == connected_node_id][0]
+      return copy.deepcopy(found)
     except (TypeError, IndexError, KeyError):
       log_node_warn(_NODE_NAME, f'No input node found for "{input_name}". ')
     return None
@@ -433,6 +638,8 @@ class _Puter:
     if isinstance(stmt, ast.BinOp):
       left = self._eval_statement(stmt.left, ctx=ctx)
       right = self._eval_statement(stmt.right, ctx=ctx)
+      if not is_repacking(type(stmt.op), left, right):
+        raise_if_unlisted(left, right, deep=True)
       return _OPERATORS[type(stmt.op)](left, right)
 
     if isinstance(stmt, ast.BoolOp):
@@ -449,30 +656,35 @@ class _Puter:
       return stmt_value_eval
 
     if isinstance(stmt, ast.UnaryOp):
-      return _OPERATORS[type(stmt.op)](self._eval_statement(stmt.operand, ctx=ctx))
+      operand = self._eval_statement(stmt.operand, ctx=ctx)
+      if not isinstance(stmt.op, ast.Not):
+        raise_if_unlisted(operand, deep=True)
+      return _OPERATORS[type(stmt.op)](operand)
 
-    if isinstance(stmt, (ast.Attribute, ast.Subscript)):
-      # Like: node(14).inputs.sampler_name (Attribute)
-      # Like: node(14)['inputs']['sampler_name'] (Subscript)
+    if isinstance(stmt, ast.Subscript):
       item = self._eval_statement(stmt.value, ctx=ctx)
-      attr = None
-      # if hasattr(stmt, 'attr'):
-      if isinstance(stmt, ast.Attribute):
-        attr = stmt.attr
-      else:
-        # Slice could be a name or a constant; evaluate it
-        attr = self._eval_statement(stmt.slice, ctx=ctx)
+      key = self._eval_statement(stmt.slice, ctx=ctx)
+      raise_if_blocked_key(item, key)
+      if isinstance(item, dict) and key not in item:
+        return None
+      return item[key]
+
+    if isinstance(stmt, ast.Attribute):
+      item = self._eval_statement(stmt.value, ctx=ctx)
+      attr = stmt.attr
+      raise_if_unlisted_keys(item)
       try:
         val = get_safe_attr(item, attr)
-      except AttributeError:
+      except ValueError:
         # Don't throw on trying to access a key on a dict, just return None.
-        if isinstance(item, dict):
+        if issubclass(type(item), dict):
           val = None
           # Check that this dict in particular is data returned by a `node()` builtin by looking
           # for the class_type and matching that against any functions for the node class_type in
           # the power_puter_builtins.
           class_type = get_dict_value(item, "class_type", None)
-          if class_type is not None:
+          # pylint: disable-next=unidiomatic-typecheck
+          if type(class_type) is str:
             class_wrapper = get_safe_attr(_BUILTINS, class_type, None)
             if class_wrapper is not None:
               val = get_safe_attr(class_wrapper, attr, None)
@@ -481,12 +693,6 @@ class _Puter:
       # If our previous statement was a call, return the reference and instance back to the astCall
       # handler.
       if isinstance(prev_stmt, ast.Call) and val is not None:
-        # As we're making an astCall and since we have the instance evaluated already, check that
-        # we're not blocking. This is sort-of a no-op since we check in the astCall handler as well
-        # which would have either failed with the same instance on the function's reference anyway,
-        # or failed if it was not the same instance because it's unbound. However, checking here
-        # with this evaluated reference allows us to be more verbose in the blocked calls list.
-        raise_if_blocked_call(val, attr_inst=item)
         return (val, item)
       return val
 
@@ -503,6 +709,7 @@ class _Puter:
           raise ValueError('Expected same number of keys as values for dict.')
         for i, k in enumerate(stmt.keys):
           item_key = self._eval_statement(k, ctx=ctx)
+          raise_if_unlisted(item_key, deep=True)
           item_value = self._eval_statement(stmt.values[i], ctx=ctx)
           the_dict[item_key] = item_value
       return the_dict
@@ -536,11 +743,14 @@ class _Puter:
 
     if isinstance(stmt, ast.For):
       for_iter = self._eval_statement(stmt.iter, ctx=ctx)
+      raise_if_unlisted(for_iter)
       for item in for_iter:
         # Set the for var(s)
         if isinstance(stmt.target, ast.Name):
           ctx[stmt.target.id] = item
         elif isinstance(stmt.target, ast.Tuple):  # dict, like `for k, v in d.entries()`
+          raise_if_unlisted(item)
+          raise_if_unlisted_keys(item)
           for i, elt in enumerate(stmt.target.elts):
             ctx[elt.id] = item[i]
         bodies = stmt.body if isinstance(stmt.body, list) else [stmt.body]
@@ -601,12 +811,15 @@ class _Puter:
         elif isinstance(gen.iter, (ast.Name, ast.Attribute, ast.List, ast.Tuple)):
           gen_iters = self._eval_statement(gen.iter, ctx=gen_ctx)
 
+        raise_if_unlisted(gen_iters)
         if not isinstance(gen_iters, Iterable):
           raise ValueError('No iteraors found for list comprehension')
 
         for gen_iter in gen_iters:
           if_ctx = {**gen_ctx}
           if isinstance(gen.target, ast.Tuple):  # dict, like `for k, v in d.entries()`
+            raise_if_unlisted(gen_iter)
+            raise_if_unlisted_keys(gen_iter)
             for i, elt in enumerate(gen.target.elts):
               if_ctx[elt.id] = gen_iter[i]
           else:
@@ -631,16 +844,12 @@ class _Puter:
     if isinstance(stmt, ast.Call):
       check_call = True
       call = None
-      args = []
-      kwargs = {}
+      instance = None
       if isinstance(stmt.func, ast.Attribute):
         call = self._eval_statement(stmt.func, prev_stmt=stmt, ctx=ctx)
-        if isinstance(call, tuple):
-          if getattr(call[0], "_power_puter_provide_attribute_instance", False):
-            args.append(call[1])
-          call = call[0]
-        if not call:
+        if call is None:
           raise ValueError(f'No call for ast.Call {stmt.func}')
+        call, instance = call
 
       name = ''
       if isinstance(stmt.func, ast.Name):
@@ -650,7 +859,7 @@ class _Puter:
           call = builtin
 
       # Handle special power_puter (self) calls.
-      if isinstance(call, str) and call.startswith('power_puter.'):
+      if issubclass(type(call), str) and call.startswith('power_puter.'):
         if call == 'power_puter._get_node':
           call = self._get_node
           check_call = False  # Skip check, we know the prefixed call.
@@ -661,20 +870,33 @@ class _Puter:
           call = self._get_input_node
           check_call = False  # Skip check, we know the prefixed call.
 
-      if not call:
+      if call is None:
         raise ValueError(f'No call for ast.Call {name}')
+      if check_call:
+        raise_if_blocked_call(call)
 
+      args = []
+      if getattr(call, '_power_puter_provide_attribute_instance', False):
+        args.append(instance)
       for arg in stmt.args:
         args.append(self._eval_statement(arg, ctx=ctx))
+      kwargs = {}
       for kwarg in stmt.keywords:
         kwargs[kwarg.arg] = self._eval_statement(kwarg.value, ctx=ctx)
-      if check_call:
-        raise_if_blocked_call(call, _call_args=args, _call_kwargs=kwargs)
+      raise_if_blocked_args(call, args, kwargs)
       return call(*args, **kwargs)
 
     if isinstance(stmt, ast.Compare):
       l = self._eval_statement(stmt.left, ctx=ctx)
       r = self._eval_statement(stmt.comparators[0], ctx=ctx)
+      # Asking whether a value equals None is asking whether it is None, which no value decides.
+      if (l is None or r is None) and isinstance(stmt.ops[0], (ast.Eq, ast.NotEq)):
+        return int((l is r) == isinstance(stmt.ops[0], ast.Eq))
+      if isinstance(stmt.ops[0], ast.In):
+        raise_if_unlisted(l, deep=True)
+        raise_if_unlisted_lookup(r)
+      elif not isinstance(stmt.ops[0], (ast.Is, ast.IsNot)):
+        raise_if_unlisted(l, r, deep=True)
       if isinstance(stmt.ops[0], ast.Eq):
         return 1 if l == r else 0
       if isinstance(stmt.ops[0], ast.NotEq):
@@ -715,6 +937,8 @@ class _Puter:
       if isinstance(stmt, ast.AugAssign):
         left = self._eval_statement(stmt.target, ctx=ctx)
         right = self._eval_statement(stmt.value, ctx=ctx)
+        if not is_repacking(type(stmt.op), left, right):
+          raise_if_unlisted(left, right, deep=True)
         value = _OPERATORS[type(stmt.op)](left, right)
         target = stmt.target
       else:
@@ -724,12 +948,19 @@ class _Puter:
         target = stmt.targets[0]
 
       if isinstance(target, ast.Tuple):  # like `a, z = (1,2)` (ast.Assign only)
+        raise_if_unlisted(value)
+        raise_if_unlisted_keys(value)
         for i, elt in enumerate(target.elts):
           ctx[elt.id] = value[i]
       elif isinstance(target, ast.Name):  # like `a = 1``
         ctx[target.id] = value
       elif isinstance(target, ast.Subscript) and isinstance(target.value, ast.Name):  # `a[0] = 1`
-        ctx[target.value.id][self._eval_statement(target.slice, ctx=ctx)] = value
+        item = ctx[target.value.id]
+        key = self._eval_statement(target.slice, ctx=ctx)
+        raise_if_blocked_key(item, key)
+        if _listed_type(item) not in (list, dict) or _listed_type(key) is slice:
+          raise_if_unlisted(value, deep=True)
+        item[key] = value
       else:
         raise ValueError('Unhandled target type for Assign.')
       return value

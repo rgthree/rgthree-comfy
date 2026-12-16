@@ -138,8 +138,8 @@ class PowerPuterBuiltins:
   def type(self, v):
     return self.str(builtins.type(v))
 
-  def print(self, *args, **kwargs):
-    return builtins.print(*args, **kwargs)
+  def print(self, *args, sep=' ', end='\n', flush=False):
+    return builtins.print(*args, sep=sep, end=end, flush=flush)
 
   def sha264(self, v):
     if isinstance(v, str):

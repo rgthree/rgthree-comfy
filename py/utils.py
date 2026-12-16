@@ -1,7 +1,6 @@
 import json
 import os
 import re
-import types
 
 from typing import Union
 
@@ -166,20 +165,6 @@ def sub_abspath(parent_dir: str, rel_path: str):
   if not path_exists(abs_path) or os.path.commonpath([parent_dir, abs_path]) != parent_dir:
     return None
   return abs_path
-
-
-def is_instance_or_reference(instance, typ):
-  """True if item is an instance, the class itself (or a subclass), or a generic alias of typ."""
-  # If typ is actually a module, return if the passed instance is also the module or not.
-  if isinstance(typ, types.ModuleType):
-    return instance == typ
-  if isinstance(instance, typ):
-    return True
-  origin = getattr(instance, '__origin__', None)
-  for candidate in (instance, origin):
-    if isinstance(candidate, typ) and issubclass(candidate, typ):
-      return True
-  return False
 
 
 class ByPassTypeTuple(tuple):
