@@ -37,7 +37,7 @@ class PowerPuterBuiltins:
     self.node = 'power_puter._get_node'
     self.nodes = 'power_puter._get_nodes'
     self.input_node = 'power_puter._get_input_node'
-    self.datetime = datetime
+    self.datetime = self._datetime()
     self.random = self._random()
     setattr(self, RgthreePowerLoraLoader.NAME, self.PowerLoraLoaderWrapper())
 
@@ -52,6 +52,19 @@ class PowerPuterBuiltins:
 
     def seed(self, val):
       return random.seed(val)
+
+  class _datetime:
+    """datetime namespace wrappers. TODO: Wrap entire module."""
+
+    def __init__(self) -> None:
+      self.MAXYEAR = datetime.MAXYEAR
+      self.MINYEAR = datetime.MINYEAR
+      self.date = datetime.date
+      self.datetime = datetime.datetime
+      self.time = datetime.time
+      self.timedelta = datetime.timedelta
+      self.timezone = datetime.timezone
+      self.tzinfo = datetime.tzinfo
 
   class PowerLoraLoaderWrapper:
     """Power Lora Loader wrappers."""

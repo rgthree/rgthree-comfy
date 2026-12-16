@@ -53,6 +53,7 @@ _BLOCKED_INSTANCE_CALLS = MappingProxyType({
   # call `tofile` or `dump` etc. would need to be blocked.
   np.ndarray: ['tofile', 'dump'],
   torch.UntypedStorage: ['from_file'],
+  str: ['format', 'format_map'],  # f-string for formatting; format and format_map can expose env.
   # Disallow access for anything to prefixed with an underscore for all objects.
   object: [re.compile(r'^_')],
 })
@@ -470,8 +471,7 @@ class _Puter:
           # Check that this dict in particular is data returned by a `node()` builtin by looking
           # for the class_type and matching that against any functions for the node class_type in
           # the power_puter_builtins.
-          class_type = get_dict_value(item, "class_type")
-          print(f'\n\n\n{class_type}')
+          class_type = get_dict_value(item, "class_type", None)
           if class_type is not None:
             class_wrapper = get_safe_attr(_BUILTINS, class_type, None)
             if class_wrapper is not None:
