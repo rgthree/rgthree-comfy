@@ -1,0 +1,1660 @@
+{
+ "ups-0000": {
+  "ok": true,
+  "value": [
+   "'1'"
+  ]
+ },
+ "ups-0001": {
+  "ok": true,
+  "value": [
+   "'abc'"
+  ]
+ },
+ "ups-0002": {
+  "ok": true,
+  "value": [
+   "'3'"
+  ]
+ },
+ "ups-0003": {
+  "ok": true,
+  "value": [
+   "'abcxyz'"
+  ]
+ },
+ "ups-0004": {
+  "ok": true,
+  "value": [
+   "1"
+  ]
+ },
+ "ups-0005": {
+  "ok": true,
+  "value": [
+   "3"
+  ]
+ },
+ "ups-0006": {
+  "ok": true,
+  "value": [
+   "1.0"
+  ]
+ },
+ "ups-0007": {
+  "ok": true,
+  "value": [
+   "4.1"
+  ]
+ },
+ "ups-0008": {
+  "ok": true,
+  "value": [
+   "True"
+  ]
+ },
+ "ups-0009": {
+  "ok": true,
+  "value": [
+   "False"
+  ]
+ },
+ "ups-0010": {
+  "ok": true,
+  "value": [
+   "'a:6 b:0-0.0-1.1-0.1-1.2-0.2-1.3-0.3-1.'"
+  ]
+ },
+ "ups-0011": {
+  "ok": true,
+  "value": [
+   "'(3, 2, 0)'"
+  ]
+ },
+ "ups-0012": {
+  "ok": true,
+  "value": [
+   "'(4, 2, 0)'"
+  ]
+ },
+ "ups-0014": {
+  "ok": true,
+  "value": [
+   "'42'"
+  ]
+ },
+ "ups-0015": {
+  "ok": true,
+  "value": [
+   "'[\\n  42\\n]'"
+  ]
+ },
+ "ups-0016": {
+  "ok": true,
+  "value": [
+   "'[\\n  42\\n]'"
+  ]
+ },
+ "ups-0017": {
+  "ok": true,
+  "value": [
+   "'42'"
+  ]
+ },
+ "ups-0018": {
+  "ok": true,
+  "value": [
+   "'[]'"
+  ]
+ },
+ "ups-0019": {
+  "ok": true,
+  "value": [
+   "'0'"
+  ]
+ },
+ "ups-0020": {
+  "ok": true,
+  "value": [
+   "'False'"
+  ]
+ },
+ "ups-0021": {
+  "ok": true,
+  "value": [
+   "None"
+  ]
+ },
+ "ups-0022": {
+  "ok": true,
+  "value": [
+   "'1'"
+  ]
+ },
+ "ups-0023": {
+  "ok": true,
+  "value": [
+   "'42'"
+  ]
+ },
+ "ups-0024": {
+  "ok": true,
+  "value": [
+   "'42'"
+  ]
+ },
+ "ups-0025": {
+  "ok": true,
+  "value": [
+   "'42'"
+  ]
+ },
+ "ups-0026": {
+  "ok": true,
+  "value": [
+   "'[\\n  42\\n]'"
+  ]
+ },
+ "ups-0027": {
+  "ok": true,
+  "value": [
+   "'True'"
+  ]
+ },
+ "ups-0028": {
+  "ok": true,
+  "value": [
+   "'5'"
+  ]
+ },
+ "ups-0029": {
+  "ok": true,
+  "value": [
+   "'True'"
+  ]
+ },
+ "ups-0030": {
+  "ok": true,
+  "value": [
+   "'False'"
+  ]
+ },
+ "ups-0031": {
+  "ok": true,
+  "value": [
+   "str"
+  ]
+ },
+ "ups-0032": {
+  "ok": true,
+  "value": [
+   "str"
+  ]
+ },
+ "ups-0033": {
+  "ok": true,
+  "value": [
+   "str"
+  ]
+ },
+ "ups-0034": {
+  "ok": true,
+  "value": [
+   "'4'"
+  ]
+ },
+ "ups-0035": {
+  "ok": true,
+  "value": [
+   "'4'"
+  ]
+ },
+ "ups-0036": {
+  "ok": true,
+  "value": [
+   "'4'"
+  ]
+ },
+ "ups-0037": {
+  "ok": true,
+  "value": [
+   "'5'"
+  ]
+ },
+ "ups-0038": {
+  "ok": true,
+  "value": [
+   "'5'"
+  ]
+ },
+ "ups-0039": {
+  "ok": true,
+  "value": [
+   "'5'"
+  ]
+ },
+ "ups-0040": {
+  "ok": true,
+  "value": [
+   "'5'"
+  ]
+ },
+ "ups-0041": {
+  "ok": true,
+  "value": [
+   "'6'"
+  ]
+ },
+ "ups-0042": {
+  "ok": true,
+  "value": [
+   "'6'"
+  ]
+ },
+ "ups-0043": {
+  "ok": true,
+  "value": [
+   "'6'"
+  ]
+ },
+ "ups-0044": {
+  "ok": true,
+  "value": [
+   "'4.0'"
+  ]
+ },
+ "ups-0045": {
+  "ok": true,
+  "value": [
+   "'4.2'"
+  ]
+ },
+ "ups-0046": {
+  "ok": true,
+  "value": [
+   "'4.3'"
+  ]
+ },
+ "ups-0047": {
+  "ok": true,
+  "value": [
+   "'4.2685'"
+  ]
+ },
+ "ups-0048": {
+  "ok": true,
+  "value": [
+   "'5'"
+  ]
+ },
+ "ups-0049": {
+  "ok": true,
+  "value": [
+   "'4'"
+  ]
+ },
+ "ups-0050": {
+  "ok": true,
+  "value": [
+   "'3.0'"
+  ]
+ },
+ "ups-0051": {
+  "ok": true,
+  "value": [
+   "'56.0'"
+  ]
+ },
+ "ups-0052": {
+  "ok": true,
+  "value": [
+   "'8.25'"
+  ]
+ },
+ "ups-0053": {
+  "ok": true,
+  "value": [
+   "'-5.6'"
+  ]
+ },
+ "ups-0054": {
+  "ok": true,
+  "value": [
+   "'1462'"
+  ]
+ },
+ "ups-0055": {
+  "ok": true,
+  "value": [
+   "'hll wrld'"
+  ]
+ },
+ "ups-0056": {
+  "ok": true,
+  "value": [
+   "'5'"
+  ]
+ },
+ "ups-0057": {
+  "ok": true,
+  "value": [
+   "'3'"
+  ]
+ },
+ "ups-0058": {
+  "ok": true,
+  "value": [
+   "'4'"
+  ]
+ },
+ "ups-0059": {
+  "ok": true,
+  "value": [
+   "'0-hello,1-world,2-foo,3-bar,'"
+  ]
+ },
+ "ups-0060": {
+  "ok": true,
+  "value": [
+   "'0,1,2,3,4,'"
+  ]
+ },
+ "ups-0061": {
+  "ok": true,
+  "value": [
+   "'5,6,7,8,9,10,'"
+  ]
+ },
+ "ups-0062": {
+  "ok": true,
+  "value": [
+   "'5,8,'"
+  ]
+ },
+ "ups-0063": {
+  "ok": true,
+  "value": [
+   "'2005-07-14 12:30:00'"
+  ]
+ },
+ "ups-0064": {
+  "ok": true,
+  "value": [
+   "str"
+  ]
+ },
+ "ups-0065": {
+  "ok": true,
+  "value": [
+   "'34'"
+  ]
+ },
+ "ups-0066": {
+  "ok": true,
+  "value": [
+   "'34'"
+  ]
+ },
+ "ups-0067": {
+  "ok": true,
+  "value": [
+   "\"<class 'int'>\""
+  ]
+ },
+ "ups-0068": {
+  "ok": true,
+  "value": [
+   "'1'"
+  ]
+ },
+ "ups-0069": {
+  "ok": true,
+  "value": [
+   "'0'"
+  ]
+ },
+ "ups-0070": {
+  "ok": true,
+  "value": [
+   "'34'"
+  ]
+ },
+ "ups-0071": {
+  "ok": true,
+  "value": [
+   "'34.67'"
+  ]
+ },
+ "ups-0072": {
+  "ok": true,
+  "value": [
+   "'34.0'"
+  ]
+ },
+ "ups-0073": {
+  "ok": true,
+  "value": [
+   "\"<class 'float'>\""
+  ]
+ },
+ "ups-0074": {
+  "ok": true,
+  "value": [
+   "'1.0'"
+  ]
+ },
+ "ups-0075": {
+  "ok": true,
+  "value": [
+   "'0.0'"
+  ]
+ },
+ "ups-0076": {
+  "ok": true,
+  "value": [
+   "'34.67'"
+  ]
+ },
+ "ups-0077": {
+  "ok": true,
+  "value": [
+   "'True'"
+  ]
+ },
+ "ups-0078": {
+  "ok": true,
+  "value": [
+   "'True'"
+  ]
+ },
+ "ups-0079": {
+  "ok": true,
+  "value": [
+   "'False'"
+  ]
+ },
+ "ups-0080": {
+  "ok": true,
+  "value": [
+   "'False'"
+  ]
+ },
+ "ups-0081": {
+  "ok": true,
+  "value": [
+   "'(1, 2)'"
+  ]
+ },
+ "ups-0082": {
+  "ok": true,
+  "value": [
+   "\"('c', 'a', 't')\""
+  ]
+ },
+ "ups-0083": {
+  "ok": true,
+  "value": [
+   "\"<class 'list'>\""
+  ]
+ },
+ "ups-0084": {
+  "ok": true,
+  "value": [
+   "\"<class 'str'>\""
+  ]
+ },
+ "ups-0085": {
+  "ok": true,
+  "value": [
+   "None"
+  ]
+ },
+ "ups-0086": {
+  "ok": true,
+  "value": [
+   "'9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08'"
+  ]
+ },
+ "ups-0087": {
+  "ok": true,
+  "value": [
+   "'655'"
+  ]
+ },
+ "ups-0088": {
+  "ok": true,
+  "value": [
+   "'[\\n  1,\\n  2\\n]'"
+  ]
+ },
+ "ups-0089": {
+  "ok": true,
+  "value": [
+   "'[\\n  \"c\",\\n  \"a\",\\n  \"t\"\\n]'"
+  ]
+ },
+ "ups-0090": {
+  "ok": true,
+  "value": [
+   "str"
+  ]
+ },
+ "ups-0091": {
+  "ok": false,
+  "error": "ZoneInfoNotFoundError"
+ },
+ "ups-0092": {
+  "ok": true,
+  "value": [
+   "str"
+  ]
+ },
+ "ups-0093": {
+  "ok": true,
+  "value": [
+   "str"
+  ]
+ },
+ "ups-0094": {
+  "ok": true,
+  "value": [
+   "str"
+  ]
+ },
+ "ups-0095": {
+  "ok": true,
+  "value": [
+   "str"
+  ]
+ },
+ "ups-0096": {
+  "ok": true,
+  "value": [
+   "str"
+  ]
+ },
+ "ups-0097": {
+  "ok": true,
+  "value": [
+   "str"
+  ]
+ },
+ "ups-0098": {
+  "ok": true,
+  "value": [
+   "'{\\n  \"id\": \"1\",\\n  \"class_type\": \"Power Puter (rgthree)\",\\n  \"inputs\": {\\n    \"code\": \"node(1)\"\\n  },\\n  \"_meta\": {\\n    \"title\": \"Power Puter (rgthree)\"\\n  }\\n}'"
+  ]
+ },
+ "ups-0099": {
+  "ok": true,
+  "value": [
+   "'[\\n  {\\n    \"id\": \"1\",\\n    \"class_type\": \"Power Puter (rgthree)\",\\n    \"inputs\": {\\n      \"code\": \"nodes()\"\\n    },\\n    \"_meta\": {\\n      \"title\": \"Power Puter (rgthree)\"\\n    }\\n  },\\n  {\\n    \"id\": \"2\",\\n    \"class_type\": \"Display Any (rgthree)\",\\n    \"inputs\": {\\n      \"source\": [\\n        \"1\",\\n        0\\n      ]\\n    },\\n    \"_meta\": {\\n      \"title\": \"Display Any (rgthree)\"\\n    }\\n  }\\n]'"
+  ]
+ },
+ "ups-0100": {
+  "ok": true,
+  "value": [
+   "'{\\n  \"id\": \"3\",\\n  \"class_type\": \"EmptyLatentImage\",\\n  \"inputs\": {\\n    \"width\": 512,\\n    \"height\": 512,\\n    \"batch_size\": 1\\n  },\\n  \"_meta\": {\\n    \"title\": \"EmptyLatentImage\"\\n  }\\n}'"
+  ]
+ },
+ "ups-0101": {
+  "ok": true,
+  "value": [
+   "'2'"
+  ]
+ },
+ "ups-0102": {
+  "ok": true,
+  "value": [
+   "'[\\n  {\\n    \"name\": \"sdxl\\\\\\\\Art_Frahm.safetensors\",\\n    \"strength\": 1,\\n    \"path\": \"/models/loras/sdxl\\\\\\\\Art_Frahm.safetensors\"\\n  }\\n]'"
+  ]
+ },
+ "ups-0103": {
+  "ok": true,
+  "value": [
+   "'[]'"
+  ]
+ },
+ "ups-0104": {
+  "ok": true,
+  "value": [
+   "None"
+  ]
+ },
+ "ups-0105": {
+  "ok": true,
+  "value": [
+   "7"
+  ]
+ },
+ "ups-0106": {
+  "ok": true,
+  "value": [
+   "'foobar'"
+  ]
+ },
+ "ups-0107": {
+  "ok": true,
+  "value": [
+   "1"
+  ]
+ },
+ "ups-0108": {
+  "ok": true,
+  "value": [
+   "96"
+  ]
+ },
+ "ups-0109": {
+  "ok": true,
+  "value": [
+   "'sdxl\\\\Art_Frahm.safetensors'"
+  ]
+ },
+ "ups-0110": {
+  "ok": true,
+  "value": [
+   "'[\\n  \"flux/detail.safetensors\",\\n  \"flux/unused.safetensors\"\\n]'"
+  ]
+ },
+ "ups-0111": {
+  "ok": false,
+  "error": "TypeError"
+ },
+ "ups-0112": {
+  "ok": true,
+  "value": [
+   "0.75"
+  ]
+ },
+ "ups-0113": {
+  "ok": true,
+  "value": [
+   "'flux/detail.safetensors'"
+  ]
+ },
+ "ups-0114": {
+  "ok": true,
+  "value": [
+   "'[\\n  \"bar\",\\n  \"foo\"\\n]'"
+  ]
+ },
+ "iss-0115": {
+  "ok": true,
+  "value": [
+   "'Z'"
+  ]
+ },
+ "iss-0116": {
+  "ok": true,
+  "value": [
+   "[1, 'x', tensor(1, 64, 96, 3)/torch.float32/9215.5, <MODEL e>]"
+  ]
+ },
+ "iss-0117": {
+  "ok": false,
+  "error": "ValueError"
+ },
+ "iss-0118": {
+  "ok": false,
+  "error": "ValueError"
+ },
+ "iss-0119": {
+  "ok": false,
+  "error": "ValueError"
+ },
+ "iss-0120": {
+  "ok": true,
+  "value": [
+   "[2, 3]"
+  ]
+ },
+ "iss-0121": {
+  "ok": true,
+  "value": [
+   "10"
+  ]
+ },
+ "iss-0122": {
+  "ok": true,
+  "value": [
+   "None"
+  ]
+ },
+ "iss-0123": {
+  "ok": true,
+  "value": [
+   "None"
+  ]
+ },
+ "iss-0124": {
+  "ok": true,
+  "value": [
+   "'x'",
+   "'y'"
+  ]
+ },
+ "iss-0125": {
+  "ok": true,
+  "value": [
+   "<MODEL c>",
+   "<CLIP d>"
+  ]
+ },
+ "iss-0126": {
+  "ok": true,
+  "value": [
+   "1",
+   "{'samples': tensor(1, 4, 8, 12)/torch.float32/191.5}"
+  ]
+ },
+ "iss-0127": {
+  "ok": true,
+  "value": [
+   "tensor(4, 64, 96, 3)/torch.float32/36862.5"
+  ]
+ },
+ "iss-0128": {
+  "ok": true,
+  "value": [
+   "{'samples': tensor(2, 4, 8, 12)/torch.float32/383}"
+  ]
+ },
+ "iss-0129": {
+  "ok": true,
+  "value": [
+   "''"
+  ]
+ },
+ "iss-0130": {
+  "ok": true,
+  "value": [
+   "[{'name': 'sdxl\\\\Art_Frahm.safetensors', 'strength': 1, 'path': '/loras/sdxl\\\\Art_Frahm.safetensors', 'low_mem_load': True, 'blocks': 'all', 'layer_filter': 'x'}]"
+  ]
+ },
+ "iss-0131": {
+  "ok": false,
+  "error": "ValueError"
+ },
+ "iss-0132": {
+  "ok": false,
+  "error": "ValueError"
+ },
+ "tut-0133": {
+  "ok": true,
+  "value": [
+   "3"
+  ]
+ },
+ "tut-0134": {
+  "ok": true,
+  "value": [
+   "0.0"
+  ]
+ },
+ "tut-0135": {
+  "ok": true,
+  "value": [
+   "1"
+  ]
+ },
+ "tut-0136": {
+  "ok": true,
+  "value": [
+   "1.5"
+  ]
+ },
+ "tut-0137": {
+  "ok": true,
+  "value": [
+   "49"
+  ]
+ },
+ "tut-0138": {
+  "ok": true,
+  "value": [
+   "5.0625"
+  ]
+ },
+ "tut-0139": {
+  "ok": true,
+  "value": [
+   "27"
+  ]
+ },
+ "tut-0140": {
+  "ok": true,
+  "value": [
+   "2.75"
+  ]
+ },
+ "tut-0141": {
+  "ok": false,
+  "error": "ValueError"
+ },
+ "tut-0142": {
+  "ok": false,
+  "error": "ValueError"
+ },
+ "tut-0143": {
+  "ok": true,
+  "value": [
+   "2"
+  ]
+ },
+ "tut-0144": {
+  "ok": true,
+  "value": [
+   "1.5"
+  ]
+ },
+ "tut-0145": {
+  "ok": true,
+  "value": [
+   "7"
+  ]
+ },
+ "tut-0146": {
+  "ok": true,
+  "value": [
+   "4.0"
+  ]
+ },
+ "tut-0147": {
+  "ok": true,
+  "value": [
+   "4"
+  ]
+ },
+ "tut-0148": {
+  "ok": true,
+  "value": [
+   "0.0"
+  ]
+ },
+ "tut-0149": {
+  "ok": true,
+  "value": [
+   "1"
+  ]
+ },
+ "tut-0150": {
+  "ok": true,
+  "value": [
+   "0.0"
+  ]
+ },
+ "tut-0151": {
+  "ok": true,
+  "value": [
+   "0"
+  ]
+ },
+ "tut-0152": {
+  "ok": true,
+  "value": [
+   "0.0"
+  ]
+ },
+ "tut-0153": {
+  "ok": true,
+  "value": [
+   "1"
+  ]
+ },
+ "tut-0154": {
+  "ok": true,
+  "value": [
+   "1.0"
+  ]
+ },
+ "ups-0155": {
+  "ok": true,
+  "value": [
+   "7"
+  ]
+ },
+ "ups-0156": {
+  "ok": true,
+  "value": [
+   "'Hello World!'"
+  ]
+ },
+ "ups-0157": {
+  "ok": true,
+  "value": [
+   "'World Hello!'"
+  ]
+ },
+ "ups-0158": {
+  "ok": true,
+  "value": [
+   "'Size: 96 x 64'"
+  ]
+ },
+ "ups-0159": {
+  "ok": true,
+  "value": [
+   "96",
+   "64",
+   "'96 x 64'"
+  ]
+ },
+ "ups-0160": {
+  "ok": true,
+  "value": [
+   "'<lora:sdxl\\\\Art_Frahm.safetensors:1:None>\\n<lora:flux/detail.safetensors:0.75:None>'"
+  ]
+ },
+ "ups-0161": {
+  "ok": true,
+  "value": [
+   "''"
+  ]
+ },
+ "ups-0162": {
+  "ok": true,
+  "value": [
+   "'foo'",
+   "3",
+   "4.2"
+  ]
+ },
+ "ups-0163": {
+  "ok": true,
+  "value": [
+   "'sdxl\\\\Art_Frahm.safetensors'"
+  ]
+ },
+ "thi-0164": {
+  "ok": true,
+  "value": [
+   "'style: 0.8'"
+  ]
+ },
+ "thi-0165": {
+  "ok": true,
+  "value": [
+   "'No active loras'"
+  ]
+ },
+ "wor-0166": {
+  "ok": true,
+  "value": [
+   "1"
+  ]
+ },
+ "wor-0167": {
+  "ok": true,
+  "value": [
+   "2"
+  ]
+ },
+ "wor-0168": {
+  "ok": true,
+  "value": [
+   "1.0"
+  ]
+ },
+ "wor-0169": {
+  "ok": true,
+  "value": [
+   "1.0153846153846153"
+  ]
+ },
+ "wor-0170": {
+  "ok": true,
+  "value": [
+   "512"
+  ]
+ },
+ "wor-0171": {
+  "ok": true,
+  "value": [
+   "536"
+  ]
+ },
+ "wor-0172": {
+  "ok": true,
+  "value": [
+   "<VAE c>"
+  ]
+ },
+ "wor-0173": {
+  "ok": true,
+  "value": [
+   "<VAE c>"
+  ]
+ },
+ "wor-0174": {
+  "ok": true,
+  "value": [
+   "<VAE b>"
+  ]
+ },
+ "wor-0175": {
+  "ok": true,
+  "value": [
+   "<VAE d>"
+  ]
+ },
+ "wor-0176": {
+  "ok": true,
+  "value": [
+   "<VAE e>"
+  ]
+ },
+ "wor-0177": {
+  "ok": true,
+  "value": [
+   "'a photo of a cat, example-lora-one.safetensors'"
+  ]
+ },
+ "wor-0178": {
+  "ok": true,
+  "value": [
+   "24",
+   "6.5"
+  ]
+ },
+ "wor-0179": {
+  "ok": true,
+  "value": [
+   "'z_image_base_model, Z-Image\\\\Turbo\\\\z_image_turbo_model.safetensors'"
+  ]
+ },
+ "wor-0180": {
+  "ok": true,
+  "value": [
+   "''"
+  ]
+ },
+ "wor-0181": {
+  "ok": true,
+  "value": [
+   "'z_image_base_model, Z-Image\\\\Turbo\\\\z_image_turbo_model.safetensors'"
+  ]
+ },
+ "wor-0182": {
+  "ok": true,
+  "value": [
+   "'z_image_base_model, Z-Image\\\\Turbo\\\\z_image_turbo_model.safetensors'"
+  ]
+ },
+ "wor-0183": {
+  "ok": true,
+  "value": [
+   "'z_image_base_model, Z-Image\\\\Turbo\\\\z_image_turbo_model.safetensors'"
+  ]
+ },
+ "wor-0184": {
+  "ok": true,
+  "value": [
+   "96",
+   "64"
+  ]
+ },
+ "wor-0185": {
+  "ok": true,
+  "value": [
+   "48",
+   "32"
+  ]
+ },
+ "wor-0186": {
+  "ok": true,
+  "value": [
+   "'This image is smaller than 512'"
+  ]
+ },
+ "wor-0187": {
+  "ok": true,
+  "value": [
+   "'This image is smaller than 520'"
+  ]
+ },
+ "wor-0188": {
+  "ok": true,
+  "value": [
+   "'pineapple pen'"
+  ]
+ },
+ "wor-0189": {
+  "ok": true,
+  "value": [
+   "'plain text'"
+  ]
+ },
+ "wor-0190": {
+  "ok": true,
+  "value": [
+   "tensor(9,)/torch.float32/4",
+   "<MODEL c>"
+  ]
+ },
+ "wor-0191": {
+  "ok": true,
+  "value": [
+   "tensor(5,)/torch.float32/2",
+   "<MODEL e>"
+  ]
+ },
+ "wor-0192": {
+  "ok": true,
+  "value": [
+   "0",
+   "0"
+  ]
+ },
+ "wor-0193": {
+  "ok": true,
+  "value": [
+   "32",
+   "32"
+  ]
+ },
+ "wor-0194": {
+  "ok": true,
+  "value": [
+   "'{\\n\"title\": \"caf\\\\u00e9 au lait\"\\n}'"
+  ]
+ },
+ "wor-0195": {
+  "ok": true,
+  "value": [
+   "'{\\nplain text\\n}'"
+  ]
+ },
+ "wor-0196": {
+  "ok": true,
+  "value": [
+   "'{\\nSRTFile2426\\n}'"
+  ]
+ },
+ "wor-0197": {
+  "ok": true,
+  "value": [
+   "'{\\n\\n}'"
+  ]
+ },
+ "wor-0198": {
+  "ok": true,
+  "value": [
+   "'{\\nplain text\\n}'"
+  ]
+ },
+ "wor-0199": {
+  "ok": true,
+  "value": [
+   "'{\\ngemini-2.5-flash\\n}'"
+  ]
+ },
+ "wor-0200": {
+  "ok": true,
+  "value": [
+   "'{\\nfixed\\n}'"
+  ]
+ },
+ "wor-0201": {
+  "ok": true,
+  "value": [
+   "tensor(1, 64, 64)/torch.float32/2047.5"
+  ]
+ },
+ "wor-0202": {
+  "ok": true,
+  "value": [
+   "tensor(1, 32, 48)/torch.float32/767.5"
+  ]
+ },
+ "wor-0203": {
+  "ok": true,
+  "value": [
+   "3.0"
+  ]
+ },
+ "wor-0204": {
+  "ok": true,
+  "value": [
+   "6.0"
+  ]
+ },
+ "wor-0205": {
+  "ok": true,
+  "value": [
+   "True"
+  ]
+ },
+ "wor-0206": {
+  "ok": true,
+  "value": [
+   "True"
+  ]
+ },
+ "wor-0207": {
+  "ok": true,
+  "value": [
+   "512.0"
+  ]
+ },
+ "wor-0208": {
+  "ok": true,
+  "value": [
+   "1.5"
+  ]
+ },
+ "wor-0209": {
+  "ok": false,
+  "error": "ValueError"
+ },
+ "wor-0210": {
+  "ok": false,
+  "error": "ValueError"
+ },
+ "wor-0211": {
+  "ok": false,
+  "error": "TypeError"
+ },
+ "wor-0212": {
+  "ok": false,
+  "error": "TypeError"
+ },
+ "wor-0213": {
+  "ok": false,
+  "error": "TypeError"
+ },
+ "wor-0214": {
+  "ok": true,
+  "value": [
+   "str"
+  ]
+ },
+ "wor-0215": {
+  "ok": true,
+  "value": [
+   "str"
+  ]
+ },
+ "wor-0216": {
+  "ok": true,
+  "value": [
+   "'```json\\n\"title\": \"caf\\\\u00e9 au lait\"\\n```'"
+  ]
+ },
+ "wor-0217": {
+  "ok": true,
+  "value": [
+   "'plain text'"
+  ]
+ },
+ "wor-0218": {
+  "ok": true,
+  "value": [
+   "'-191405085085342'"
+  ]
+ },
+ "wor-0219": {
+  "ok": true,
+  "value": [
+   "'-191405085085334'"
+  ]
+ },
+ "wor-0220": {
+  "ok": true,
+  "value": [
+   "'jsontitle cafu00e9 au lait'"
+  ]
+ },
+ "wor-0221": {
+  "ok": true,
+  "value": [
+   "'plain text'"
+  ]
+ },
+ "wor-0222": {
+  "ok": true,
+  "value": [
+   "'text'"
+  ]
+ },
+ "wor-0223": {
+  "ok": false,
+  "error": "TypeError"
+ },
+ "wor-0224": {
+  "ok": false,
+  "error": "TypeError"
+ },
+ "wor-0225": {
+  "ok": true,
+  "value": [
+   "str"
+  ]
+ },
+ "wor-0226": {
+  "ok": true,
+  "value": [
+   "int"
+  ]
+ },
+ "wor-0227": {
+  "ok": true,
+  "value": [
+   "int"
+  ]
+ },
+ "wor-0228": {
+  "ok": true,
+  "value": [
+   "'```json\\n\"title\": \"caf\\\\u00e9 au lait\"\\n```'"
+  ]
+ },
+ "wor-0229": {
+  "ok": true,
+  "value": [
+   "'plain text'"
+  ]
+ },
+ "wor-0230": {
+  "ok": true,
+  "value": [
+   "[tensor(1, 64, 96, 3)/torch.float32/9215.5, tensor(1, 64, 96, 3)/torch.float32/9215.5]"
+  ]
+ },
+ "wor-0231": {
+  "ok": true,
+  "value": [
+   "[tensor(2, 32, 48, 3)/torch.float32/4607.5, tensor(2, 32, 48, 3)/torch.float32/4607.5]"
+  ]
+ },
+ "wor-0232": {
+  "ok": false,
+  "error": "TypeError"
+ },
+ "wor-0233": {
+  "ok": false,
+  "error": "TypeError"
+ },
+ "wor-0234": {
+  "ok": false,
+  "error": "ValueError"
+ },
+ "wor-0235": {
+  "ok": false,
+  "error": "ValueError"
+ },
+ "wor-0236": {
+  "ok": false,
+  "error": "ValueError"
+ },
+ "wor-0237": {
+  "ok": false,
+  "error": "ValueError"
+ },
+ "wor-0238": {
+  "ok": false,
+  "error": "TypeError"
+ },
+ "wor-0239": {
+  "ok": false,
+  "error": "ValueError"
+ },
+ "wor-0240": {
+  "ok": false,
+  "error": "ValueError"
+ },
+ "wor-0241": {
+  "ok": false,
+  "error": "ValueError"
+ },
+ "wor-0242": {
+  "ok": false,
+  "error": "ValueError"
+ },
+ "wor-0243": {
+  "ok": false,
+  "error": "ValueError"
+ },
+ "wor-0244": {
+  "ok": false,
+  "error": "ValueError"
+ },
+ "wor-0245": {
+  "ok": false,
+  "error": "ValueError"
+ },
+ "wor-0246": {
+  "ok": false,
+  "error": "TypeError"
+ },
+ "wor-0247": {
+  "ok": false,
+  "error": "TypeError"
+ },
+ "wor-0248": {
+  "ok": true,
+  "value": [
+   "'p'"
+  ]
+ },
+ "wor-0249": {
+  "ok": true,
+  "value": [
+   "tensor(64, 96, 3)/torch.float32/9215.5"
+  ]
+ },
+ "wor-0250": {
+  "ok": true,
+  "value": [
+   "'samples'"
+  ]
+ },
+ "wor-0251": {
+  "ok": true,
+  "value": [
+   "3"
+  ]
+ },
+ "wor-0252": {
+  "ok": false,
+  "error": "TypeError"
+ },
+ "wor-0253": {
+  "ok": false,
+  "error": "ValueError"
+ },
+ "wor-0254": {
+  "ok": false,
+  "error": "ValueError"
+ },
+ "wor-0255": {
+  "ok": false,
+  "error": "TypeError"
+ },
+ "wor-0256": {
+  "ok": true,
+  "value": [
+   "(tensor(64, 96, 3)/torch.float32/9215.5)"
+  ]
+ },
+ "wor-0257": {
+  "ok": false,
+  "error": "TypeError"
+ },
+ "wor-0258": {
+  "ok": true,
+  "value": [
+   "(3, 4, 6)"
+  ]
+ },
+ "wor-0259": {
+  "ok": false,
+  "error": "ValueError"
+ },
+ "wor-0260": {
+  "ok": false,
+  "error": "ValueError"
+ },
+ "wor-0261": {
+  "ok": false,
+  "error": "ValueError"
+ },
+ "wor-0262": {
+  "ok": false,
+  "error": "ValueError"
+ },
+ "wor-0263": {
+  "ok": false,
+  "error": "ValueError"
+ },
+ "wor-0264": {
+  "ok": false,
+  "error": "ValueError"
+ },
+ "wor-0265": {
+  "ok": false,
+  "error": "ValueError"
+ },
+ "wor-0266": {
+  "ok": false,
+  "error": "ValueError"
+ },
+ "wor-0267": {
+  "ok": false,
+  "error": "TypeError"
+ },
+ "wor-0268": {
+  "ok": false,
+  "error": "TypeError"
+ },
+ "wor-0269": {
+  "ok": false,
+  "error": "ValueError"
+ },
+ "wor-0270": {
+  "ok": false,
+  "error": "ValueError"
+ },
+ "wor-0271": {
+  "ok": false,
+  "error": "ValueError"
+ },
+ "wor-0272": {
+  "ok": false,
+  "error": "ValueError"
+ },
+ "wor-0273": {
+  "ok": false,
+  "error": "TypeError"
+ },
+ "wor-0274": {
+  "ok": false,
+  "error": "TypeError"
+ },
+ "wor-0275": {
+  "ok": false,
+  "error": "TypeError"
+ },
+ "wor-0276": {
+  "ok": false,
+  "error": "TypeError"
+ },
+ "wor-0277": {
+  "ok": true,
+  "value": [
+   "(tensor(64, 96, 3)/torch.float32/9215.5)"
+  ]
+ },
+ "wor-0278": {
+  "ok": false,
+  "error": "TypeError"
+ },
+ "wor-0279": {
+  "ok": true,
+  "value": [
+   "(3, 4, 6)"
+  ]
+ },
+ "wor-0280": {
+  "ok": false,
+  "error": "TypeError"
+ },
+ "wor-0281": {
+  "ok": true,
+  "value": [
+   "768"
+  ]
+ },
+ "wor-0282": {
+  "ok": true,
+  "value": [
+   "10"
+  ]
+ },
+ "wor-0283": {
+  "ok": false,
+  "error": "TypeError"
+ },
+ "wor-0284": {
+  "ok": false,
+  "error": "RuntimeError"
+ },
+ "wor-0285": {
+  "ok": false,
+  "error": "TypeError"
+ },
+ "wor-0286": {
+  "ok": false,
+  "error": "TypeError"
+ },
+ "wor-0287": {
+  "ok": false,
+  "error": "TypeError"
+ },
+ "wor-0288": {
+  "ok": false,
+  "error": "TypeError"
+ },
+ "wor-0289": {
+  "ok": true,
+  "value": [
+   "'the 2 times\uff0ctotal 10\u3002'"
+  ]
+ },
+ "wor-0290": {
+  "ok": true,
+  "value": [
+   "'the 10 times\uff0ctotal 18\u3002'"
+  ]
+ },
+ "wor-0291": {
+  "ok": true,
+  "value": [
+   "'```json\\n\"title\": \"caf\\\\u00e9 au lait\"\\n```'",
+   "'```json\\n\"title\": \"caf\\\\u00e9 au lait\"\\n```'"
+  ]
+ },
+ "wor-0292": {
+  "ok": true,
+  "value": [
+   "'plain text'",
+   "'plain text'"
+  ]
+ },
+ "wor-0293": {
+  "ok": true,
+  "value": [
+   "[{'strength': 1, 'strengthTwo': None, 'path': 'D:\\\\AITools\\\\StabilityMatrixData\\\\Models\\\\Lora\\\\video\\\\utility\\\\Wan21_T2V_14B_lightx2v_cfg_step_distill_lora_rank32.safetensors', 'name': 'video\\\\utility\\\\Wan21_T2V_14B_lightx2v_cfg_step_distill_lora_rank32.safetensors', 'layer_filter': 'attn', 'blocks': {'blocks.0.': True, 'blocks.1.': False}, 'low_mem_load': True}, {'strength': 0.5, 'strengthTwo': None, 'path': 'D:\\\\AITools\\\\StabilityMatrixData\\\\Models\\\\Lora\\\\video\\\\utility\\\\Wan21_AccVid_T2V_14B_lora_rank32_fp16.safetensors', 'name': 'video\\\\utility\\\\Wan21_AccVid_T2V_14B_lora_rank32_fp16.safetensors', 'layer_filter': 'attn', 'blocks': {'blocks.0.': True, 'blocks.1.': False}, 'low_mem_load': True}, {'strength': 1, 'strengthTwo': None, 'path': 'D:\\\\AITools\\\\StabilityMatrixData\\\\Models\\\\Lora\\\\video\\\\utility\\\\wan_14b_detailz-wan.safetensors', 'name': 'video\\\\utility\\\\wan_14b_detailz-wan.safetensors', 'layer_filter': 'attn', 'blocks': {'blocks.0.': True, 'blocks.1.': False}, 'low_mem_load': True}, {'strength': 1, 'strengthTwo': None, 'path': 'D:\\\\AITools\\\\StabilityMatrixData\\\\Models\\\\Lora\\\\video\\\\utility\\\\wan_14b_RealismBoost_T2V.safetensors', 'name': 'video\\\\utility\\\\wan_14b_RealismBoost_T2V.safetensors', 'layer_filter': 'attn', 'blocks': {'blocks.0.': True, 'blocks.1.': False}, 'low_mem_load': True}]"
+  ]
+ },
+ "wor-0294": {
+  "ok": true,
+  "value": [
+   "[{'strength': 1, 'strengthTwo': None, 'path': 'plain textvideo\\\\utility\\\\Wan21_T2V_14B_lightx2v_cfg_step_distill_lora_rank32.safetensors', 'name': 'video\\\\utility\\\\Wan21_T2V_14B_lightx2v_cfg_step_distill_lora_rank32.safetensors', 'layer_filter': 'attn', 'blocks': {'blocks.0.': True, 'blocks.1.': False}, 'low_mem_load': False}, {'strength': 0.5, 'strengthTwo': None, 'path': 'plain textvideo\\\\utility\\\\Wan21_AccVid_T2V_14B_lora_rank32_fp16.safetensors', 'name': 'video\\\\utility\\\\Wan21_AccVid_T2V_14B_lora_rank32_fp16.safetensors', 'layer_filter': 'attn', 'blocks': {'blocks.0.': True, 'blocks.1.': False}, 'low_mem_load': False}, {'strength': 1, 'strengthTwo': None, 'path': 'plain textvideo\\\\utility\\\\wan_14b_detailz-wan.safetensors', 'name': 'video\\\\utility\\\\wan_14b_detailz-wan.safetensors', 'layer_filter': 'attn', 'blocks': {'blocks.0.': True, 'blocks.1.': False}, 'low_mem_load': False}, {'strength': 1, 'strengthTwo': None, 'path': 'plain textvideo\\\\utility\\\\wan_14b_RealismBoost_T2V.safetensors', 'name': 'video\\\\utility\\\\wan_14b_RealismBoost_T2V.safetensors', 'layer_filter': 'attn', 'blocks': {'blocks.0.': True, 'blocks.1.': False}, 'low_mem_load': False}]"
+  ]
+ },
+ "wor-0295": {
+  "ok": false,
+  "error": "IndexError"
+ }
+}
