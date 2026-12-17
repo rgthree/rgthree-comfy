@@ -27,5 +27,9 @@ class RgthreeImageOrLatentSize:
       count, _, height, width = image_or_latent_or_mask['samples'].shape
       return (width * 8, height * 8)
 
-    batch, height, width, channel = image_or_latent_or_mask.shape
+    # An IMAGE is [batch, height, width, channels] and a MASK is [batch, height, width].
+    if image_or_latent_or_mask.ndim == 4:
+      batch, height, width, channel = image_or_latent_or_mask.shape
+    else:
+      height, width = image_or_latent_or_mask.shape[-2:]
     return (width, height)
