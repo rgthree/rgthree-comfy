@@ -411,6 +411,12 @@ export function followConnectionUntilType(node, dir, slotNum, skipSelf = false) 
     }
     else {
         for (const slot of slots) {
+            if (dir === IoDirection.INPUT) {
+                const inputSlot = slot;
+                if (inputSlot.widget && inputSlot.link == null) {
+                    continue;
+                }
+            }
             type = getTypeFromSlot(slot, dir, skipSelf);
             if (type) {
                 break;
