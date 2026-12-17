@@ -644,6 +644,15 @@ export function followConnectionUntilType(
     type = getTypeFromSlot(slots[slotNum], dir, skipSelf);
   } else {
     for (const slot of slots) {
+      // Skip unlinked widget inputs when scanning upstream slots so control widgets
+      // (e.g. BOOLEAN/COMBO) on wildcard pass-through nodes are not mistaken for the
+      // node's data type.
+      if (dir === IoDirection.INPUT) {
+        const inputSlot = slot as INodeInputSlot;
+        if (inputSlot.widget && inputSlot.link == null) {
+          continue;
+        }
+      }
       type = getTypeFromSlot(slot, dir, skipSelf);
       if (type) {
         break;
