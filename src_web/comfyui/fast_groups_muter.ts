@@ -165,6 +165,7 @@ export abstract class BaseFastGroupsModeChanger extends RgthreeBaseVirtualNode {
 
     // Go over the groups
     let index = 0;
+    const seenWidgets = new Set<FastGroupsToggleRowWidget>();
     for (const group of groups) {
       if (filterColors.length) {
         let groupColor = group.color?.replace("#", "").trim().toLocaleLowerCase();
@@ -206,6 +207,15 @@ export abstract class BaseFastGroupsModeChanger extends RgthreeBaseVirtualNode {
         ) as FastGroupsToggleRowWidget;
         this.setSize(this.computeSize());
         isDirty = true;
+      }
+      // Widgets are reused by label, so this one may still hold a group that is gone, like one from
+      // the previously loaded workflow. If groups share a title, then the first one is used.
+      if (!seenWidgets.has(widget)) {
+        seenWidgets.add(widget);
+        if (widget.group !== group) {
+          widget.group = group;
+          isDirty = true;
+        }
       }
       if (widget.label != widgetLabel) {
         widget.label = widgetLabel;

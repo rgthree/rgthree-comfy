@@ -101,6 +101,7 @@ export class BaseFastGroupsModeChanger extends RgthreeBaseVirtualNode {
             });
         }
         let index = 0;
+        const seenWidgets = new Set();
         for (const group of groups) {
             if (filterColors.length) {
                 let groupColor = (_c = group.color) === null || _c === void 0 ? void 0 : _c.replace("#", "").trim().toLocaleLowerCase();
@@ -139,6 +140,13 @@ export class BaseFastGroupsModeChanger extends RgthreeBaseVirtualNode {
                 widget = this.addCustomWidget(new FastGroupsToggleRowWidget(group, this));
                 this.setSize(this.computeSize());
                 isDirty = true;
+            }
+            if (!seenWidgets.has(widget)) {
+                seenWidgets.add(widget);
+                if (widget.group !== group) {
+                    widget.group = group;
+                    isDirty = true;
+                }
             }
             if (widget.label != widgetLabel) {
                 widget.label = widgetLabel;
