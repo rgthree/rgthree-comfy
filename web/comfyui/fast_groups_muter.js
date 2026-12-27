@@ -141,12 +141,13 @@ export class BaseFastGroupsModeChanger extends RgthreeBaseVirtualNode {
                 this.setSize(this.computeSize());
                 isDirty = true;
             }
-            if (!seenWidgets.has(widget)) {
-                seenWidgets.add(widget);
-                if (widget.group !== group) {
-                    widget.group = group;
-                    isDirty = true;
-                }
+            if (seenWidgets.has(widget)) {
+                continue;
+            }
+            seenWidgets.add(widget);
+            if (widget.group !== group) {
+                widget.group = group;
+                isDirty = true;
             }
             if (widget.label != widgetLabel) {
                 widget.label = widgetLabel;

@@ -209,13 +209,15 @@ export abstract class BaseFastGroupsModeChanger extends RgthreeBaseVirtualNode {
         isDirty = true;
       }
       // Widgets are reused by label, so this one may still hold a group that is gone, like one from
-      // the previously loaded workflow. If groups share a title, then the first one is used.
-      if (!seenWidgets.has(widget)) {
-        seenWidgets.add(widget);
-        if (widget.group !== group) {
-          widget.group = group;
-          isDirty = true;
-        }
+      // the previously loaded workflow. If groups share a title, then the first one is used, for
+      // the state and the order too.
+      if (seenWidgets.has(widget)) {
+        continue;
+      }
+      seenWidgets.add(widget);
+      if (widget.group !== group) {
+        widget.group = group;
+        isDirty = true;
       }
       if (widget.label != widgetLabel) {
         widget.label = widgetLabel;
