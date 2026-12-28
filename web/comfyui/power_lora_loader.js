@@ -18,6 +18,13 @@ const PROP_LABEL_LORA_MATCH = "Match";
 const PROP_LABEL_LORA_MATCH_STATIC = `@${PROP_LABEL_LORA_MATCH}`;
 const PROP_VALUE_SHOW_STRENGTHS_SINGLE = "Single Strength";
 const PROP_VALUE_SHOW_STRENGTHS_SEPARATE = "Separate Model & Clip";
+const LORA_ROW_MARGIN = 10;
+const LORA_ROW_INNER_MARGIN = LORA_ROW_MARGIN * 0.33;
+const LORA_DRAG_HANDLE_WIDTH = 9;
+const LORA_ROW_CONTROLS_PAD_LEFT = 5;
+const LORA_ROW_TOGGLE_OFFSET = LORA_ROW_MARGIN +
+    LORA_ROW_CONTROLS_PAD_LEFT +
+    (LORA_DRAG_HANDLE_WIDTH + LORA_ROW_INNER_MARGIN);
 class RgthreePowerLoraLoader extends RgthreeBaseServerNode {
     constructor(title = NODE_CLASS.title) {
         super(title);
@@ -274,6 +281,10 @@ class RgthreePowerLoraLoader extends RgthreeBaseServerNode {
           There's no real limit!
         </p></li>
         <li><p>
+          Reorder Loras by dragging a row's left handle (the three dots) up or down anywhere in
+          the stack.
+        </p></li>
+        <li><p>
           Right-click on a Lora widget for special options to move the lora up or down
           (no image affect, only presentational), toggle it on/off, or delete the row all together.
         </p></li>
@@ -320,13 +331,13 @@ class PowerLoraLoaderHeaderWidget extends RgthreeBaseWidget {
         }
         this.showModelAndClip =
             node.properties[PROP_LABEL_SHOW_STRENGTHS] === PROP_VALUE_SHOW_STRENGTHS_SEPARATE;
-        const margin = 10;
-        const innerMargin = margin * 0.33;
+        const margin = LORA_ROW_MARGIN;
+        const innerMargin = LORA_ROW_INNER_MARGIN;
         const lowQuality = isLowQuality();
         const allLoraState = node.allLorasState();
         posY += 2;
         const midY = posY + height * 0.5;
-        let posX = 10;
+        let posX = LORA_ROW_TOGGLE_OFFSET;
         ctx.save();
         this.hitAreas.toggle.bounds = drawTogglePart(ctx, { posX, posY, height, value: allLoraState });
         if (!lowQuality) {
@@ -365,8 +376,11 @@ class PowerLoraLoaderWidget extends RgthreeBaseWidget {
         this.haveMouseMovedStrength = false;
         this.loraInfoPromise = null;
         this.loraInfo = null;
+        this.dragStart = null;
+        this.dropHint = false;
         this.showModelAndClip = null;
         this.hitAreas = {
+            grip: { bounds: [0, 0], onDown: this.onGripDown },
             toggle: { bounds: [0, 0], onDown: this.onToggleDown },
             lora: { bounds: [0, 0], onClick: this.onLoraClick },
             info: { bounds: [0, 0], onDown: this.onInfoDown },
@@ -424,12 +438,32 @@ class PowerLoraLoaderWidget extends RgthreeBaseWidget {
             }
         }
         ctx.save();
-        const margin = 10;
-        const innerMargin = margin * 0.33;
+        const margin = LORA_ROW_MARGIN;
+        const innerMargin = LORA_ROW_INNER_MARGIN;
         const lowQuality = isLowQuality();
         const midY = posY + height * 0.5;
         let posX = margin;
         drawRoundedRectangle(ctx, { pos: [posX, posY], size: [node.size[0] - margin * 2, height] });
+        posX += LORA_ROW_CONTROLS_PAD_LEFT;
+        ctx.fillStyle = LiteGraph.WIDGET_TEXT_COLOR;
+        this.hitAreas.grip.bounds = [posX, LORA_DRAG_HANDLE_WIDTH];
+        this.drawGrip(ctx, posX, posY, height);
+        posX += LORA_DRAG_HANDLE_WIDTH + innerMargin;
+        if (this.dragStart === null || this.dragStart === void 0 ? void 0 : this.dragStart.moved) {
+            ctx.save();
+            ctx.strokeStyle = "#3a5";
+            ctx.lineWidth = 1;
+            ctx.strokeRect(margin + 0.5, posY + 0.5, node.size[0] - margin * 2 - 1, height - 1);
+            ctx.restore();
+        }
+        else if (this.dropHint) {
+            ctx.save();
+            ctx.strokeStyle = "#8cf";
+            ctx.lineWidth = 1;
+            ctx.setLineDash([3, 2]);
+            ctx.strokeRect(margin + 0.5, posY + 0.5, node.size[0] - margin * 2 - 1, height - 1);
+            ctx.restore();
+        }
         this.hitAreas.toggle.bounds = drawTogglePart(ctx, { posX, posY, height, value: this.value.on });
         posX += this.hitAreas.toggle.bounds[1] + innerMargin;
         if (lowQuality) {
@@ -528,6 +562,53 @@ class PowerLoraLoaderWidget extends RgthreeBaseWidget {
         }
         return v;
     }
+    drawGrip(ctx, posX, posY, height) {
+        const cx = posX + LORA_DRAG_HANDLE_WIDTH / 2;
+        for (let i = 0; i < 3; i++) {
+            ctx.beginPath();
+            ctx.arc(cx, posY + height * (0.27 + i * 0.23), 1.4, 0, Math.PI * 2);
+            ctx.fill();
+        }
+    }
+    getLoraSiblings(node) {
+        return node.widgets.filter((w) => { var _c; return (_c = w.name) === null || _c === void 0 ? void 0 : _c.startsWith("lora_"); });
+    }
+    clearDragState(node) {
+        for (const w of this.getLoraSiblings(node)) {
+            w.dropHint = false;
+            w.dragStart = null;
+        }
+    }
+    onGripDown(event, pos, node) {
+        this.clearDragState(node);
+        const loraIndex = this.getLoraSiblings(node).indexOf(this);
+        this.dragStart = { y: pos[1], loraIndex, moved: false, targetIndex: loraIndex, dropTarget: null };
+        return true;
+    }
+    onMouseMove(event, pos, node) {
+        if (!this.dragStart)
+            return;
+        const dy = pos[1] - this.dragStart.y;
+        if (!this.dragStart.moved && Math.abs(dy) < 4)
+            return;
+        this.dragStart.moved = true;
+        const loras = this.getLoraSiblings(node);
+        const targetIndex = Math.max(0, Math.min(loras.length - 1, this.dragStart.loraIndex + Math.round(dy / LiteGraph.NODE_WIDGET_HEIGHT)));
+        if (targetIndex === this.dragStart.targetIndex)
+            return true;
+        this.dragStart.targetIndex = targetIndex;
+        if (this.dragStart.dropTarget) {
+            this.dragStart.dropTarget.dropHint = false;
+            this.dragStart.dropTarget = null;
+        }
+        const target = loras[targetIndex];
+        if (target && target !== this) {
+            this.dragStart.dropTarget = target;
+            target.dropHint = true;
+        }
+        node.setDirtyCanvas(true, true);
+        return true;
+    }
     onToggleDown(event, pos, node) {
         this.value.on = !this.value.on;
         this.cancelMouseDown();
@@ -586,6 +667,21 @@ class PowerLoraLoaderWidget extends RgthreeBaseWidget {
     onMouseUp(event, pos, node) {
         super.onMouseUp(event, pos, node);
         this.haveMouseMovedStrength = false;
+        const dragStart = this.dragStart;
+        this.dragStart = null;
+        if (!dragStart)
+            return;
+        if (dragStart.dropTarget) {
+            dragStart.dropTarget.dropHint = false;
+        }
+        if (dragStart.moved) {
+            const loras = this.getLoraSiblings(node);
+            const target = loras[dragStart.targetIndex];
+            if (target && target !== this) {
+                moveArrayItem(node.widgets, this, node.widgets.indexOf(target));
+            }
+        }
+        node.setDirtyCanvas(true, true);
     }
     showLoraInfoDialog() {
         if (!this.value.lora || this.value.lora === "None") {
