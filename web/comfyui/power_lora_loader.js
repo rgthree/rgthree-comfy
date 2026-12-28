@@ -57,7 +57,7 @@ class RgthreePowerLoraLoader extends RgthreeBaseServerNode {
         while ((_c = this.widgets) === null || _c === void 0 ? void 0 : _c.length)
             this.removeWidget(0);
         this.widgetButtonSpacer = null;
-        if (info.id != null) {
+        if (info.type != null) {
             super.configure(info);
         }
         this._tempWidth = this.size[0];
