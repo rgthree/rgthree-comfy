@@ -47,6 +47,21 @@ const PROP_LABEL_LORA_MATCH_STATIC = `@${PROP_LABEL_LORA_MATCH}`;
 const PROP_VALUE_SHOW_STRENGTHS_SINGLE = "Single Strength";
 const PROP_VALUE_SHOW_STRENGTHS_SEPARATE = "Separate Model & Clip";
 
+/** Left margin used by lora rows (and the header) when drawing. */
+const LORA_ROW_MARGIN = 10;
+/** Inner margin used by the lora row layout. */
+const LORA_ROW_INNER_MARGIN = LORA_ROW_MARGIN * 0.33;
+/** Width of the left drag handle (three dots) on each lora row. */
+const LORA_DRAG_HANDLE_WIDTH = 9;
+/** Left padding inside a row's card, before the drag handle, so it isn't flush to the edge. */
+const LORA_ROW_CONTROLS_PAD_LEFT = 5;
+/**
+ * Where a lora row's toggle starts (card left edge + left padding + drag handle).
+ * The header uses the same offset so its "Toggle All" lines up with the rows' toggles.
+ */
+const LORA_ROW_TOGGLE_OFFSET =
+  LORA_ROW_MARGIN + LORA_ROW_CONTROLS_PAD_LEFT + (LORA_DRAG_HANDLE_WIDTH + LORA_ROW_INNER_MARGIN);
+
 /**
  * The Power Lora Loader is a super-simply Lora Loader node that can load multiple Loras at once
  * in an ultra-condensed node allowing fast toggling, and advanced strength setting.
@@ -430,6 +445,10 @@ class RgthreePowerLoraLoader extends RgthreeBaseServerNode {
           There's no real limit!
         </p></li>
         <li><p>
+          Reorder Loras by dragging a row's left handle (the three dots) up or down anywhere in
+          the stack.
+        </p></li>
+        <li><p>
           Right-click on a Lora widget for special options to move the lora up or down
           (no image affect, only presentational), toggle it on/off, or delete the row all together.
         </p></li>
@@ -482,15 +501,15 @@ class PowerLoraLoaderHeaderWidget extends RgthreeBaseWidget<{type: string}> {
     // expect the node to tell us it's state etc).
     this.showModelAndClip =
       node.properties[PROP_LABEL_SHOW_STRENGTHS] === PROP_VALUE_SHOW_STRENGTHS_SEPARATE;
-    const margin = 10;
-    const innerMargin = margin * 0.33;
+    const margin = LORA_ROW_MARGIN;
+    const innerMargin = LORA_ROW_INNER_MARGIN;
     const lowQuality = isLowQuality();
     const allLoraState = node.allLorasState();
 
     // Move slightly down. We don't have a border and this feels a bit nicer.
     posY += 2;
     const midY = posY + height * 0.5;
-    let posX = 10;
+    let posX = LORA_ROW_TOGGLE_OFFSET;
     ctx.save();
     this.hitAreas.toggle.bounds = drawTogglePart(ctx, {posX, posY, height, value: allLoraState});
 
@@ -553,9 +572,22 @@ class PowerLoraLoaderWidget extends RgthreeBaseWidget<PowerLoraLoaderWidgetValue
   private loraInfoPromise: Promise<RgthreeModelInfo | null> | null = null;
   private loraInfo: RgthreeModelInfo | null = null;
 
+  /** Set while the row is being dragged by its left handle. */
+  private dragStart: {
+    y: number;
+    loraIndex: number;
+    moved: boolean;
+    targetIndex: number;
+    dropTarget: PowerLoraLoaderWidget | null;
+  } | null = null;
+
+  /** Set on a row while it's the pending drop target of another row's drag. */
+  private dropHint = false;
+
   private showModelAndClip: boolean | null = null;
 
   protected override hitAreas: RgthreeBaseHitAreas<
+    | "grip"
     | "toggle"
     | "lora"
     | "info"
@@ -568,6 +600,7 @@ class PowerLoraLoaderWidget extends RgthreeBaseWidget<PowerLoraLoaderWidgetValue
     | "strengthTwoInc"
     | "strengthTwoAny"
   > = {
+    grip: {bounds: [0, 0] as Point, onDown: this.onGripDown},
     toggle: {bounds: [0, 0] as Point, onDown: this.onToggleDown},
     lora: {bounds: [0, 0] as Point, onClick: this.onLoraClick},
     info: {bounds: [0, 0] as Point, onDown: this.onInfoDown},
@@ -639,16 +672,42 @@ class PowerLoraLoaderWidget extends RgthreeBaseWidget<PowerLoraLoaderWidgetValue
     }
 
     ctx.save();
-    const margin = 10;
-    const innerMargin = margin * 0.33;
+    const margin = LORA_ROW_MARGIN;
+    const innerMargin = LORA_ROW_INNER_MARGIN;
     const lowQuality = isLowQuality();
     const midY = posY + height * 0.5;
 
     // We'll move posX along as we draw things.
     let posX = margin;
 
-    // Draw the background.
+    // Draw the background (full-width rounded card).
     drawRoundedRectangle(ctx, {pos: [posX, posY], size: [node.size[0] - margin * 2, height]});
+
+    // Left padding inside the card, so the controls aren't flush against the rounded edge.
+    posX += LORA_ROW_CONTROLS_PAD_LEFT;
+
+    // Left drag handle (three dots).
+    ctx.fillStyle = LiteGraph.WIDGET_TEXT_COLOR;
+    this.hitAreas.grip.bounds = [posX, LORA_DRAG_HANDLE_WIDTH];
+    this.drawGrip(ctx, posX, posY, height);
+    posX += LORA_DRAG_HANDLE_WIDTH + innerMargin;
+
+    // Highlight the row while it's actively being dragged.
+    if (this.dragStart?.moved) {
+      ctx.save();
+      ctx.strokeStyle = "#3a5";
+      ctx.lineWidth = 1;
+      ctx.strokeRect(margin + 0.5, posY + 0.5, node.size[0] - margin * 2 - 1, height - 1);
+      ctx.restore();
+    } else if (this.dropHint) {
+      // Show the pending drop target (the move itself is applied on mouse up).
+      ctx.save();
+      ctx.strokeStyle = "#8cf";
+      ctx.lineWidth = 1;
+      ctx.setLineDash([3, 2]);
+      ctx.strokeRect(margin + 0.5, posY + 0.5, node.size[0] - margin * 2 - 1, height - 1);
+      ctx.restore();
+    }
 
     // Draw the toggle
     this.hitAreas.toggle.bounds = drawTogglePart(ctx, {posX, posY, height, value: this.value.on});
@@ -783,6 +842,68 @@ class PowerLoraLoaderWidget extends RgthreeBaseWidget<PowerLoraLoaderWidgetValue
     return v;
   }
 
+  /** Draws the three-dot drag handle at the left of the row. */
+  private drawGrip(ctx: CanvasRenderingContext2D, posX: number, posY: number, height: number) {
+    const cx = posX + LORA_DRAG_HANDLE_WIDTH / 2;
+    for (let i = 0; i < 3; i++) {
+      ctx.beginPath();
+      ctx.arc(cx, posY + height * (0.27 + i * 0.23), 1.4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  /** Returns all lora widgets of the node, in order. */
+  private getLoraSiblings(node: TLGraphNode): PowerLoraLoaderWidget[] {
+    return node.widgets!.filter((w) => w.name?.startsWith("lora_")) as PowerLoraLoaderWidget[];
+  }
+
+  /** Clears any lingering drag state (e.g. from a drag whose mouse up was never received). */
+  private clearDragState(node: TLGraphNode) {
+    for (const w of this.getLoraSiblings(node) as any[]) {
+      w.dropHint = false;
+      w.dragStart = null;
+    }
+  }
+
+  /** Starts a drag of this row from its left handle. */
+  onGripDown(event: CanvasMouseEvent, pos: Point, node: TLGraphNode) {
+    this.clearDragState(node);
+    const loraIndex = this.getLoraSiblings(node).indexOf(this);
+    this.dragStart = {y: pos[1], loraIndex, moved: false, targetIndex: loraIndex, dropTarget: null};
+    return true;
+  }
+
+  override onMouseMove(event: CanvasPointerEvent, pos: Point, node: TLGraphNode): boolean | void {
+    if (!this.dragStart) return;
+    const dy = pos[1] - this.dragStart.y;
+    // Small movements are treated as a click, not a drag.
+    if (!this.dragStart.moved && Math.abs(dy) < 4) return;
+    this.dragStart.moved = true;
+    const loras = this.getLoraSiblings(node);
+    const targetIndex = Math.max(
+      0,
+      Math.min(
+        loras.length - 1,
+        this.dragStart.loraIndex + Math.round(dy / LiteGraph.NODE_WIDGET_HEIGHT),
+      ),
+    );
+    if (targetIndex === this.dragStart.targetIndex) return true;
+
+    // Just track the pending drop target and highlight it; the actual move happens on mouse up.
+    this.dragStart.targetIndex = targetIndex;
+    if (this.dragStart.dropTarget) {
+      this.dragStart.dropTarget.dropHint = false;
+      this.dragStart.dropTarget = null;
+    }
+    const target = loras[targetIndex];
+    if (target && target !== this) {
+      this.dragStart.dropTarget = target;
+      target.dropHint = true;
+    }
+    node.setDirtyCanvas(true, true);
+    return true;
+  }
+
   onToggleDown(event: CanvasMouseEvent, pos: Point, node: TLGraphNode) {
     this.value.on = !this.value.on;
     this.cancelMouseDown(); // Clear the down since we handle it.
@@ -849,6 +970,21 @@ class PowerLoraLoaderWidget extends RgthreeBaseWidget<PowerLoraLoaderWidgetValue
   override onMouseUp(event: CanvasPointerEvent, pos: Point, node: TLGraphNode): boolean | void {
     super.onMouseUp(event, pos, node);
     this.haveMouseMovedStrength = false;
+    const dragStart = this.dragStart;
+    this.dragStart = null;
+    if (!dragStart) return;
+    if (dragStart.dropTarget) {
+      dragStart.dropTarget.dropHint = false;
+    }
+    // Apply the reorder on release, and only if this was a real drag.
+    if (dragStart.moved) {
+      const loras = this.getLoraSiblings(node);
+      const target = loras[dragStart.targetIndex];
+      if (target && target !== this) {
+        moveArrayItem(node.widgets!, this, node.widgets!.indexOf(target));
+      }
+    }
+    node.setDirtyCanvas(true, true);
   }
 
   showLoraInfoDialog() {
