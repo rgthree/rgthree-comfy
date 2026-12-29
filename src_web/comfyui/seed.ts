@@ -263,10 +263,19 @@ class RgthreeSeed extends RgthreeBaseServerNode {
     }
 
     const seedToUse = this.getSeedToUse();
+    const seedName = this.seedWidget.name || "seed";
     const seedWidgetndex = this.widgets.indexOf(this.seedWidget);
 
-    workflowNode.widgets_values![seedWidgetndex] = seedToUse;
-    outputInputs[this.seedWidget.name || "seed"] = seedToUse;
+    if (workflowNode.widgets_values) {
+      workflowNode.widgets_values[seedWidgetndex] = seedToUse;
+    }
+    const widgetsValuesNamed = (
+      workflowNode as {widgets_values_named?: Record<string, unknown>}
+    ).widgets_values_named;
+    if (widgetsValuesNamed && seedName in widgetsValuesNamed) {
+      widgetsValuesNamed[seedName] = seedToUse;
+    }
+    outputInputs[seedName] = seedToUse;
 
     this.lastSeed = seedToUse;
     if (seedToUse != this.seedWidget.value) {

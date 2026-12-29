@@ -106,15 +106,24 @@ class RgthreeSeed:
         else:
           log_node_info(self.NAME, f'Looking for Seed node with id "{unique_id}"')
           workflow_node = get_worflow_node(extra_pnginfo, str(unique_id))
-          if workflow_node is None or 'widgets_values' not in workflow_node:
+          if workflow_node is None or (
+            'widgets_values' not in workflow_node and 'widgets_values_named' not in workflow_node
+          ):
             log_node_warn(
               self.NAME, 'Cannot save server-generated seed to image workflow ' +
               'metadata because node was not found in the provided workflow.'
             )
           else:
-            for index, widget_value in enumerate(workflow_node['widgets_values']):
-              if widget_value == original_seed:
-                workflow_node['widgets_values'][index] = seed
+            if isinstance(workflow_node.get('widgets_values'), list):
+              for index, widget_value in enumerate(workflow_node['widgets_values']):
+                if widget_value == original_seed:
+                  workflow_node['widgets_values'][index] = seed
+            widgets_values_named = workflow_node.get('widgets_values_named')
+            if (
+              isinstance(widgets_values_named, dict) and
+              widgets_values_named.get('seed') == original_seed
+            ):
+              widgets_values_named['seed'] = seed
 
         if prompt is None:
           log_node_warn(
