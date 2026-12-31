@@ -169,7 +169,7 @@ export class BaseFastGroupsModeChanger extends RgthreeBaseVirtualNode {
             index++;
         }
         while ((this.widgets || [])[index]) {
-            this.removeWidget(index++);
+            this.removeWidget(index);
         }
     }
     computeSize(out) {

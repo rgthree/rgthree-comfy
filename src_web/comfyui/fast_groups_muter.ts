@@ -243,7 +243,7 @@ export abstract class BaseFastGroupsModeChanger extends RgthreeBaseVirtualNode {
 
     // Everything should now be in order, so let's remove all remaining widgets.
     while ((this.widgets || [])[index]) {
-      this.removeWidget(index++);
+      this.removeWidget(index);
     }
   }
 
